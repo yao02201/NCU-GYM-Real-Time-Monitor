@@ -13,7 +13,7 @@ from pathlib import Path
 
 import requests
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import colorchooser, messagebox
 from PIL import Image, ImageTk, ImageSequence
 
 from gym_core import (
@@ -30,6 +30,7 @@ from gym_core import (
     parse_gym_count,
 )
 from monitor_instance import MonitorInstance
+from widget_theme import DEFAULT_CUSTOM_COLOR, custom_palette, normalize_color, readable
 from widget_window import (
     MIN_HEIGHT,
     MIN_WIDTH,
@@ -184,6 +185,7 @@ state = {
     "minimized": False,
     "theme": None,
     "theme_key": DEFAULT_THEME_KEY,
+    "custom_color": DEFAULT_CUSTOM_COLOR,
 }
 
 
@@ -497,7 +499,7 @@ def animate_gif():
 def get_theme(n):
     """Return a restrained neutral palette with one semantic accent."""
 
-    palette = THEME_PALETTES.get(
+    palette = custom_palette(state.get("custom_color", DEFAULT_CUSTOM_COLOR)) if state.get("theme_key") == "custom" else THEME_PALETTES.get(
         state.get("theme_key", DEFAULT_THEME_KEY),
         THEME_PALETTES[DEFAULT_THEME_KEY],
     )
@@ -529,10 +531,14 @@ def theme_preference_path():
 def load_theme_preference():
     try:
         data = json.loads(theme_preference_path().read_text(encoding="utf-8"))
+        try:
+            state["custom_color"] = normalize_color(data.get("custom_color", DEFAULT_CUSTOM_COLOR))
+        except ValueError:
+            state["custom_color"] = DEFAULT_CUSTOM_COLOR
         theme_key = data.get("theme")
         if theme_key in ("mint_chocolate", "midnight_racer"):
             theme_key = "midnight_monitor"
-        if theme_key in THEME_PALETTES:
+        if theme_key in THEME_PALETTES or theme_key == "custom":
             return theme_key
     except (OSError, ValueError, TypeError, AttributeError):
         pass
@@ -545,7 +551,7 @@ def save_theme_preference(theme_key):
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(".tmp")
         temporary.write_text(
-            json.dumps({"theme": theme_key}, ensure_ascii=False),
+            json.dumps({"theme": theme_key, "custom_color": state.get("custom_color", DEFAULT_CUSTOM_COLOR)}, ensure_ascii=False),
             encoding="utf-8",
         )
         temporary.replace(path)
@@ -725,10 +731,32 @@ def _draw_theme_flower(canvas, center_x, center_y, theme, horizontal):
 
 
 def select_theme(theme_key):
+    if theme_key == "custom":
+        choose_custom_color()
+        return
     if theme_key not in THEME_PALETTES:
         return
     state["theme_key"] = theme_key
     save_theme_preference(theme_key)
+    apply_theme(state.get("count"))
+    update_trend_display()
+    draw_chart()
+
+
+def choose_custom_color():
+    """Cancel keeps the current theme; a valid choice is persisted and applied."""
+    _, chosen = colorchooser.askcolor(
+        color=state.get("custom_color", DEFAULT_CUSTOM_COLOR),
+        title="Choose your widget color", parent=root,
+    )
+    if not chosen:
+        return
+    try:
+        color = normalize_color(chosen)
+    except ValueError:
+        return
+    state.update(theme_key="custom", custom_color=color)
+    save_theme_preference("custom")
     apply_theme(state.get("count"))
     update_trend_display()
     draw_chart()
@@ -741,7 +769,8 @@ def draw_theme_picker():
     theme_picker_canvas.delete("all")
     theme_picker_canvas.config(bg=theme["card"])
 
-    for index, (theme_key, palette) in enumerate(THEME_PALETTES.items()):
+    choices = list(THEME_PALETTES.items()) + [("custom", custom_palette(state.get("custom_color", DEFAULT_CUSTOM_COLOR)))]
+    for index, (theme_key, palette) in enumerate(choices):
         center_x = 10 + index * 18
         radius = 7 if theme_key == state["theme_key"] else 5
         tag = f"theme-{theme_key}"
@@ -751,9 +780,13 @@ def draw_theme_picker():
             center_x + radius,
             11 + radius,
             fill=palette["swatch"],
-            outline="",
+            outline=theme["muted"] if theme_key == "custom" else "",
             tags=(tag,),
         )
+        if theme_key == "custom":
+            ink = readable(palette["swatch"], "#555555")
+            for x1, y1, x2, y2 in ((center_x - 2, 11, center_x + 2, 11), (center_x, 9, center_x, 13)):
+                theme_picker_canvas.create_line(x1, y1, x2, y2, fill=ink, width=1, tags=(tag,))
         theme_picker_canvas.tag_bind(
             tag,
             "<Button-1>",
@@ -1453,7 +1486,7 @@ def main():
     theme_picker_canvas = tk.Canvas(
         top,
         cursor="hand2",
-        width=20 + (len(THEME_PALETTES) - 1) * 18,
+        width=20 + len(THEME_PALETTES) * 18,
         height=22,
         highlightthickness=0,
     )
@@ -1569,6 +1602,7 @@ def main():
     autostart_var = tk.BooleanVar(value=is_autostart_enabled())
     context_menu = tk.Menu(root, tearoff=0)
     context_menu.add_command(label="Open history dashboard", command=open_dashboard)
+    context_menu.add_command(label="Custom color…", command=choose_custom_color)
     context_menu.add_separator()
     context_menu.add_checkbutton(
         label="Launch at startup",

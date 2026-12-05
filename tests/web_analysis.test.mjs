@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPEN,CLOSE,STARTS,weekday,clock,cleanPoints,windowStats,analyze,segments,parseCountCSV} from '../web/analysis.mjs';
+import {OPEN,CLOSE,STARTS,weekday,clock,cleanPoints,windowStats,analyze,segments,parseCountCSV,stagnantIntervals,filterInactive} from '../web/analysis.mjs';
 
 const dense = (count=30) => Array.from({length:60},(_,i)=>[OPEN+i*60,count]);
 test('Taipei calendar and last full opening-hour window',()=>{
@@ -49,4 +49,22 @@ test('official CSV handles unavailable, quoted labels and limits',()=>{
   assert.equal(parseCountCSV('重訓室,0'),0);
   assert.equal(parseCountCSV('重訓室,501'),null);
   assert.equal(parseCountCSV('重訓室,-1'),null);
+});
+test('suspected inactive periods need a full hour and a strict <3 count range',()=>{
+  assert.deepEqual(stagnantIntervals(Array.from({length:61},(_,i)=>[OPEN+i*60,2+i%3])),[[OPEN,OPEN+3600]]);
+  assert.deepEqual(stagnantIntervals(Array.from({length:60},(_,i)=>[OPEN+i*60,3])),[]);
+  assert.deepEqual(stagnantIntervals(Array.from({length:121},(_,i)=>[OPEN+i*60,2+(i%2)*3])),[]);
+});
+test('long missing gaps do not imply closure, including sparse records',()=>{
+  assert.deepEqual(stagnantIntervals(Array.from({length:121},(_,i)=>[OPEN+i*60,3]).filter((_,i)=>i<50||i>70)),[]);
+  assert.equal(stagnantIntervals(Array.from({length:13},(_,i)=>[OPEN+i*300,3])).length,1);
+});
+test('flagged raw records remain intact and opt-out restores statistics',()=>{
+  const points=Array.from({length:121},(_,i)=>[OPEN+i*60,3]);
+  const days=[{date:'2026-11-02',points}];
+  assert.equal(analyze(days,30,1).observations,0);
+  assert.equal(analyze(days,30,1).excluded,121);
+  assert.equal(analyze(days,30,1,true,false).observations,121);
+  assert.equal(points.length,121);
+  assert.equal(filterInactive(points,false).points.length,121);
 });

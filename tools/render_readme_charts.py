@@ -16,7 +16,7 @@ from matplotlib.ticker import PercentFormatter
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_DIR))
 
-from gym_analysis import build_daily_windows, load_logs, summarize_windows
+from gym_analysis import build_daily_windows, exclude_stagnant_logs, load_logs, summarize_windows
 from gym_core import CLOSE_TIME, COMFORT_THRESHOLD, OPEN_TIME
 
 
@@ -44,7 +44,7 @@ def save_figure(figure, path, period):
 
 
 def draw_weekday_average(logs, output, period):
-    data = logs.copy()
+    data, _ = exclude_stagnant_logs(logs)
     minute = data["timestamp"].dt.hour * 60 + data["timestamp"].dt.minute
     start = OPEN_TIME.hour * 60 + OPEN_TIME.minute
     end = CLOSE_TIME.hour * 60 + CLOSE_TIME.minute
@@ -59,7 +59,8 @@ def draw_weekday_average(logs, output, period):
     for weekday, color in enumerate(COLORS):
         curve = weekly[weekly["weekday"] == weekday]
         if not curve.empty:
-            axis.plot(curve["minute"], curve["count"], color=color, linewidth=2.3, label=WEEKDAYS[weekday])
+            for index, (_, segment) in enumerate(curve.groupby(curve["minute"].diff().gt(10).cumsum())):
+                axis.plot(segment["minute"], segment["count"], color=color, linewidth=2.3, label=WEEKDAYS[weekday] if index == 0 else "_nolegend_")
     axis.axhline(COMFORT_THRESHOLD, color="#5D8A73", linewidth=1.7, linestyle="--", label="Comfort: 30")
     ticks = list(range(start, end, 60))
     axis.set_xlim(start, end)

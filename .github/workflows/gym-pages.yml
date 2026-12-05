@@ -11,7 +11,7 @@ on:
       - 'tools/build_web_data.py'
       - 'tools/collect_snapshot.py'
       - 'tests/test_web_data.py'
-      - 'tests/web_analysis.test.mjs'
+      - 'tests/web*.test.mjs'
       - '.github/workflows/gym-pages.yml'
   workflow_dispatch:
   schedule:
@@ -48,7 +48,7 @@ jobs:
       - name: Verify data tools and statistical logic
         run: |
           python -m unittest discover -s tests -p test_web_data.py -v
-          node --test tests/web_analysis.test.mjs
+          node --test tests/web*.test.mjs
       - name: Capture official count
         if: github.event_name != 'push'
         run: python tools/collect_snapshot.py

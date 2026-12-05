@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from gym_core import CLOSE_TIME, COMFORT_THRESHOLD, OPEN_TIME
+from occupancy_quality import stagnant_intervals
 
 
 WEEKDAY_NAMES = {
@@ -61,12 +62,30 @@ def _minutes(value: object) -> int:
     return value.hour * 60 + value.minute
 
 
+def exclude_stagnant_logs(logs: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
+    """Remove suspected intervals from analysis only. The original CSV is untouched."""
+    data = logs.copy().sort_values("timestamp")
+    seconds = data["timestamp"].dt.hour * 3600 + data["timestamp"].dt.minute * 60 + data["timestamp"].dt.second
+    opening = data[(seconds >= _minutes(OPEN_TIME) * 60) & (seconds < _minutes(CLOSE_TIME) * 60)]
+    excluded = pd.Series(False, index=data.index)
+    intervals = []
+    for date, day in opening.groupby(opening["timestamp"].dt.date):
+        day_seconds = seconds.loc[day.index]
+        points = list(zip(day_seconds.tolist(), day["count"].tolist()))
+        for start, end in stagnant_intervals(points):
+            indexes = day.index[(day_seconds >= start) & (day_seconds <= end)]
+            excluded.loc[indexes] = True
+            intervals.append({"date": date, "start_second": start, "end_second": end, "readings": len(indexes)})
+    return data.loc[~excluded].copy(), intervals
+
+
 def build_daily_windows(
     logs: pd.DataFrame,
     threshold: int = COMFORT_THRESHOLD,
     step_minutes: int = 10,
     minimum_samples: int = 45,
     maximum_gap_minutes: float = 5.0,
+    exclude_stagnant: bool = True,
 ) -> pd.DataFrame:
     """Build quality-checked 60-minute observations for every possible start."""
 
@@ -80,6 +99,8 @@ def build_daily_windows(
     data["timestamp"] = pd.to_datetime(data["timestamp"], errors="coerce")
     data["count"] = pd.to_numeric(data["count"], errors="coerce")
     data = data.dropna().drop_duplicates("timestamp").sort_values("timestamp")
+    if exclude_stagnant:
+        data, _ = exclude_stagnant_logs(data)
     data["date"] = data["timestamp"].dt.date
 
     open_minute = _minutes(OPEN_TIME)
@@ -182,6 +203,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--threshold", type=int, default=COMFORT_THRESHOLD)
     parser.add_argument("--step-minutes", type=int, default=10)
     parser.add_argument("--minimum-days", type=int, default=5)
+    parser.add_argument("--include-stagnant", action="store_true", help="保留疑似未開放／計數停滯區間（原始 CSV 一律保留）")
     parser.add_argument("--since", type=str, help="只分析此日期起的資料，格式 YYYY-MM-DD")
     parser.add_argument("--until", type=str, help="只分析到此日期，格式 YYYY-MM-DD")
     return parser.parse_args()
@@ -196,10 +218,15 @@ def main() -> None:
         logs = logs[logs["timestamp"] < pd.Timestamp(args.until) + pd.Timedelta(days=1)]
     if logs.empty:
         raise ValueError("指定日期範圍內沒有可用資料")
+    if not args.include_stagnant:
+        logs, flagged = exclude_stagnant_logs(logs)
+        if flagged:
+            print(f"排除 {len(flagged)} 個疑似未開放／停滯區間；原始紀錄未刪除。")
     windows = build_daily_windows(
         logs,
         threshold=args.threshold,
         step_minutes=args.step_minutes,
+        exclude_stagnant=False,
     )
     summary = summarize_windows(windows, minimum_days=args.minimum_days)
 

@@ -19,6 +19,37 @@ export function cleanPoints(points) {
   }
   return [...unique].sort((a, b) => a[0] - b[0]);
 }
+export function stagnantIntervals(points) {
+  let left = 0, minimum = [], maximum = [];
+  const intervals = [];
+  points.forEach(([second, count], right) => {
+    if (right && second - points[right - 1][0] > 390) {left = right; minimum = []; maximum = [];}
+    while (minimum.length && points[minimum.at(-1)][1] >= count) minimum.pop();
+    while (maximum.length && points[maximum.at(-1)][1] <= count) maximum.pop();
+    minimum.push(right); maximum.push(right);
+    while (points[maximum[0]][1] - points[minimum[0]][1] >= 3) {
+      left++;
+      while (minimum[0] < left) minimum.shift();
+      while (maximum[0] < left) maximum.shift();
+    }
+    const start = points[left][0];
+    if (second - start >= 3600) {
+      if (intervals.length && start <= intervals.at(-1)[1]) intervals.at(-1)[1] = second;
+      else intervals.push([start, second]);
+    }
+  });
+  return intervals;
+}
+export function filterInactive(points, exclude = true) {
+  const intervals = stagnantIntervals(points);
+  if (!exclude) return {points, intervals, excluded: 0};
+  let index = 0;
+  const kept = points.filter(([second]) => {
+    while (index < intervals.length && second > intervals[index][1]) index++;
+    return index === intervals.length || second < intervals[index][0];
+  });
+  return {points: kept, intervals, excluded: points.length - kept.length};
+}
 export function windowStats(points, start, threshold, includeSparse = true) {
   const rows = points.filter(([t]) => t >= start && t < start + 3600);
   if (rows.length < 10) return null;
@@ -30,12 +61,14 @@ export function windowStats(points, start, threshold, includeSparse = true) {
   const values = rows.map(p => p[1]), under = values.filter(n => n <= threshold).length;
   return {comfortable: under / rows.length >= 0.9, average: mean(values), p90: quantile(values, 0.9), samples: rows.length, sparse};
 }
-export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = true) {
+export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = true, excludeInactive = true) {
   const buckets = WEEKDAYS.map(() => STARTS.map(() => []));
   const curves = WEEKDAYS.map(() => new Map());
-  let observations = 0, accepted = 0;
+  let observations = 0, accepted = 0, excluded = 0, flaggedIntervals = 0;
   for (const day of days) {
-    const points = cleanPoints(day.points).filter(([t]) => t >= OPEN && t < CLOSE);
+    const filtered = filterInactive(cleanPoints(day.points).filter(([t]) => t >= OPEN && t < CLOSE), excludeInactive);
+    const points = filtered.points;
+    excluded += filtered.excluded; flaggedIntervals += filtered.intervals.length;
     const w = weekday(day.date);
     observations += points.length;
     const bins = new Map();
@@ -55,7 +88,7 @@ export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = t
   }
   const heatmap = buckets.map((row, w) => row.map((values, i) => ({weekday: w, start: STARTS[i], days: values.length, probability: values.length >= minimumDays ? values.filter(v => v.comfortable).length / values.length : null, average: mean(values.map(v => v.average)), p90: mean(values.map(v => v.p90)), sparseDays: values.filter(v => v.sparse).length})));
   const best = heatmap.map(row => row.filter(cell => cell.probability !== null).sort((a, b) => b.probability - a.probability || a.p90 - b.p90 || a.average - b.average || a.start - b.start)[0] ?? null);
-  return {heatmap, best, observations, accepted, curves: curves.map(bins => [...bins].sort((a, b) => a[0] - b[0]).map(([time, values]) => ({time, value: mean(values), days: values.length})))};
+  return {heatmap, best, observations, accepted, excluded, flaggedIntervals, curves: curves.map(bins => [...bins].sort((a, b) => a[0] - b[0]).map(([time, values]) => ({time, value: mean(values), days: values.length})))};
 }
 export function segments(points, maxGap = 390) {
   const result = [];

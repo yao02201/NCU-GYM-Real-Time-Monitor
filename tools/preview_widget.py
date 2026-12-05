@@ -21,8 +21,10 @@ class PreviewInstance:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--theme", choices=gym.THEME_PALETTES, default="midnight_monitor")
+    parser.add_argument("--theme", choices=[*gym.THEME_PALETTES, "custom"], default="midnight_monitor")
+    parser.add_argument("--custom-color", default=gym.DEFAULT_CUSTOM_COLOR)
     args = parser.parse_args()
+    gym.state["custom_color"] = gym.normalize_color(args.custom_color)
 
     with tempfile.TemporaryDirectory(prefix="gym-preview-") as temporary:
         gym.MonitorInstance.try_acquire = lambda: PreviewInstance()

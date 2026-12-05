@@ -11,7 +11,7 @@ import pandas as pd
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
 
-from gym_analysis import WEEKDAY_NAMES, build_daily_windows, load_logs, summarize_windows
+from gym_analysis import WEEKDAY_NAMES, build_daily_windows, exclude_stagnant_logs, load_logs, summarize_windows
 from gym_core import CLOSE_TIME, COMFORT_THRESHOLD, OPEN_TIME
 
 
@@ -181,24 +181,27 @@ class GymDashboard:
             messagebox.showerror("日期範圍錯誤", str(exc), parent=self.root)
             return
 
-        opening = filter_open_hours(selected)
-        windows = build_daily_windows(selected, threshold=COMFORT_THRESHOLD)
+        cleaned, flagged = exclude_stagnant_logs(selected)
+        opening = filter_open_hours(cleaned)
+        windows = build_daily_windows(cleaned, threshold=COMFORT_THRESHOLD, exclude_stagnant=False)
         summary = summarize_windows(windows, minimum_days=1)
         self._update_summary(selected, opening, windows, summary)
+        if flagged:
+            self.status_var.set(f"已排除 {len(flagged)} 個疑似未開放／計數停滯區間；原始紀錄保留，並非已確認休館。")
         self._update_recommendations(summary)
         self._draw(opening, windows, summary)
         self.canvas.draw_idle()
 
     def _update_summary(self, selected, opening, windows, summary):
         dates = selected["timestamp"].dt.date.nunique()
-        comfortable = float(windows["comfortable"].mean()) if not windows.empty else 0.0
+        comfortable = f"{float(windows['comfortable'].mean()):.0%}" if not windows.empty else "—"
         warnings = len(self.load_warnings)
         self.summary_var.set(
             f"日期：{self.start_var.get()} ～ {self.end_var.get()}\n"
             f"有資料天數：{dates}\n"
             f"營業時間資料：{len(opening):,} 筆\n"
             f"有效一小時視窗：{len(windows):,}\n"
-            f"全部視窗舒適率：{comfortable:.0%}\n"
+            f"全部視窗舒適率：{comfortable}\n"
             f"讀取警告：{warnings}"
         )
         self.status_var.set(
@@ -255,7 +258,7 @@ class GymDashboard:
             day = data[data["date"] == date].copy()
             day["minute"] = day["timestamp"].dt.hour * 60 + day["timestamp"].dt.minute
             curve = day.groupby("minute", as_index=False)["count"].mean()
-            self.axis.plot(curve["minute"], curve["count"], linewidth=1.5, label=str(date))
+            self._plot_gapped_curve(curve, 6.5, str(date), linewidth=1.5)
         self._format_time_axis()
         self.axis.axhline(COMFORT_THRESHOLD, color="#16a34a", linestyle="--", label="30 人")
         self.axis.set_title("選取區間最近 7 個有資料日的人數走勢")
@@ -275,12 +278,19 @@ class GymDashboard:
         for weekday in range(7):
             curve = weekly[weekly["weekday"] == weekday]
             if not curve.empty:
-                self.axis.plot(curve["minute"], curve["count"], linewidth=2, label=WEEKDAY_NAMES[weekday])
+                self._plot_gapped_curve(curve, 10, WEEKDAY_NAMES[weekday])
         self._format_time_axis()
         self.axis.axhline(COMFORT_THRESHOLD, color="#16a34a", linestyle="--", label="30 人")
         self.axis.set_title("各星期的 10 分鐘平均走勢（每天等權）")
         self.axis.set_ylabel("平均人數")
         self.axis.legend(fontsize=11, ncol=2)
+
+    def _plot_gapped_curve(self, curve, maximum_gap, label, linewidth=2):
+        color = None
+        groups = curve["minute"].diff().gt(maximum_gap).cumsum()
+        for index, (_, segment) in enumerate(curve.groupby(groups)):
+            lines = self.axis.plot(segment["minute"], segment["count"], linewidth=linewidth, color=color, label=label if index == 0 else "_nolegend_")
+            color = lines[0].get_color()
 
     def _draw_comfort_heatmap(self, summary):
         if summary.empty:
