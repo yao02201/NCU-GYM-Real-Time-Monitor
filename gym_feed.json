@@ -1,0 +1,7 @@
+{
+  "csv_url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vTi7PeVb_4bE22ioWlIMlYwoaDbOQiq7fdn3VRAmS_5V60_9cmTh3P8e97jfvT5X867teqRsMoGY_Ou/pub?output=csv&gid=0&range=A1%3AB10",
+  "official_page": "https://pe.ncu.edu.tw/about/66.html",
+  "provenance": "https://web.archive.org/web/20260107222908/https://pe.ncu.edu.tw/about/66.html",
+  "verified_on": "2026-12-05",
+  "note": "Previously embedded official feed recovered from the official page's public archive. HTTPS, CSV label, and browser CORS were verified. The current wrapper has an expired certificate; its current embedding cannot be rechecked until repaired."
+}

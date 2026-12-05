@@ -48,7 +48,9 @@ def collect(data_dir: Path, session=None, now: datetime | None = None) -> dict:
     now = (now or datetime.now(TAIPEI)).astimezone(TAIPEI)
     path = data_dir / "live_status.json"
     previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    feed_url = previous.get("csv_url")
+    config_path = ROOT / "gym_feed.json"
+    config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
+    feed_url = previous.get("csv_url") or config.get("csv_url")
     result = {"captured_at": now.isoformat(), "source": PAGE_URL, "csv_url": feed_url if feed_url and allowed_feed(feed_url) else None, "status": "closed", "count": None}
     if is_regular_open_time(now):
         try:
@@ -64,6 +66,8 @@ def collect(data_dir: Path, session=None, now: datetime | None = None) -> dict:
             except (requests.RequestException, ValueError):
                 if not result["csv_url"]:
                     raise
+                result["source_warning"] = "Official wrapper unavailable; using its previously published Google feed"
+                result["feed_provenance"] = config.get("provenance")
             response = session.get(result["csv_url"], timeout=20)
             response.raise_for_status()
             response.encoding = "utf-8"

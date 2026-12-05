@@ -82,6 +82,16 @@ class WebDataTests(unittest.TestCase):
         self.assertFalse(allowed_feed('https://docs.google.com.attacker.example/spreadsheets/d/e/test/pub'))
         self.assertTrue(allowed_feed('https://docs.google.com/spreadsheets/d/e/test/pub?output=csv'))
 
+    def test_verified_config_feed_is_used_without_prior_snapshot(self):
+        response = Mock(text='重訓室,0')
+        session = Mock()
+        session.get.side_effect = [requests.exceptions.SSLError('expired'), response]
+        result = collect(self.logs, session, datetime(2026, 12, 1, 10, 0, tzinfo=TAIPEI))
+        self.assertEqual(result['status'], 'valid')
+        self.assertEqual(result['count'], 0)
+        self.assertIn('previously published', result['source_warning'])
+        self.assertTrue(allowed_feed(result['csv_url']))
+
 
 if __name__ == '__main__':
     unittest.main()

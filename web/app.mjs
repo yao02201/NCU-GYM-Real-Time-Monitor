@@ -199,13 +199,26 @@ function preset(value) {
 function download(name,contents,type) {
   const url=URL.createObjectURL(new Blob([contents],{type})), anchor=document.createElement('a');anchor.href=url;anchor.download=name;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+function refreshIndex(fresh) {
+  if(!Array.isArray(fresh.days)||!fresh.days.length||fresh.version!==1||fresh.generated_at===manifest.generated_at)return;
+  fresh.days=fresh.days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!fresh.days.length)return;
+  const last=fresh.days.at(-1).date;
+  manifest=fresh;cache.delete(last);
+  $('archive-span').textContent=`${fresh.days[0].date} — ${last} · ${formatNumber(fresh.days.length)} recorded days · ${formatNumber(fresh.total_samples)} readings`;
+  $('build-time').textContent=`Archive built ${new Date(fresh.generated_at).toLocaleString('en-GB',{timeZone:'Asia/Taipei',hour12:false})} · Taipei`;
+  for(const id of ['date-from','date-to'])$(id).max=[last,taipeiNow()].sort().at(-1);
+  $('calendar-month').max=last.slice(0,7);renderCalendar();
+  if(selectedDay===last)selectDay(last);
+  updateRange();
+}
 async function refreshLive() {
   if(liveBusy||!manifest)return;
   liveBusy=true;$('refresh-live').disabled=true;
   let latest=manifest.latest;
   try {
     const response=await fetch('data/manifest.json',{cache:'no-store'});
-    if(response.ok)latest=(await response.json()).latest;
+    if(response.ok){const fresh=await response.json();latest=fresh.latest;refreshIndex(fresh);}
     let liveCount=null, liveFetched=false;
     const url=latest.csv_url?new URL(latest.csv_url):null;
     const nowParts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).split(':').map(Number);
@@ -225,6 +238,7 @@ async function refreshLive() {
     $('live-message').textContent=valid?(count<=30?'Gym time!':count<=45?'fuwaa · a little busy':'Stay in lab'):latest.status==='source_tls_error'?'Official page has an expired TLS certificate. History still works.':liveFetched?'Official source reports no count.':'No current reading. Missing data is not zero.';
     const stamp=liveFetched?new Date().toISOString():latest.captured_at;
     $('live-time').textContent=stamp?`${liveFetched?'Fetched':'Last checked'} ${new Date(stamp).toLocaleString('en-GB',{timeZone:'Asia/Taipei',hour12:false})} · Taipei${!recent&&!liveFetched?' · stale':''}`:'No snapshot yet · Asia/Taipei';
+    if(latest.source_warning)$('live-time').textContent+=' · previously published feed';
   } catch {
     $('live-count').textContent='—';$('live-badge').textContent='Offline';$('live-message').textContent='Live update failed. Historical charts remain available.';
   } finally {liveBusy=false;$('refresh-live').disabled=false;}
