@@ -1,0 +1,83 @@
+// All day strings and seconds-of-day refer to Asia/Taipei, never visitor time.
+export const OPEN = 9 * 3600;
+export const CLOSE = (20 * 60 + 50) * 60;
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const STARTS = Array.from({length: 66}, (_, i) => OPEN + i * 600);
+export const weekday = date => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
+export const clock = second => `${String(Math.floor(second / 3600)).padStart(2, '0')}:${String(Math.floor(second / 60) % 60).padStart(2, '0')}`;
+export const mean = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+export function quantile(values, q) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b), position = (sorted.length - 1) * q;
+  const lo = Math.floor(position), hi = Math.ceil(position);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (position - lo);
+}
+export function cleanPoints(points) {
+  const unique = new Map();
+  for (const point of points ?? []) {
+    if (Array.isArray(point) && point.length === 2 && Number.isInteger(point[0]) && point[0] >= 0 && point[0] < 86400 && Number.isInteger(point[1]) && point[1] >= 0 && point[1] <= 500) unique.set(point[0], point[1]);
+  }
+  return [...unique].sort((a, b) => a[0] - b[0]);
+}
+export function windowStats(points, start, threshold, includeSparse = true) {
+  const rows = points.filter(([t]) => t >= start && t < start + 3600);
+  if (rows.length < 10) return null;
+  const gaps = rows.slice(1).map((p, i) => p[0] - rows[i][0]);
+  const sparse = quantile(gaps, 0.5) > 120;
+  if (sparse && !includeSparse) return null;
+  const margin = sparse ? 360 : 150, maxGap = sparse ? 390 : 300;
+  if (rows.length < (sparse ? 10 : 45) || rows[0][0] > start + margin || rows.at(-1)[0] < start + 3600 - margin || gaps.some(gap => gap > maxGap)) return null;
+  const values = rows.map(p => p[1]), under = values.filter(n => n <= threshold).length;
+  return {comfortable: under / rows.length >= 0.9, average: mean(values), p90: quantile(values, 0.9), samples: rows.length, sparse};
+}
+export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = true) {
+  const buckets = WEEKDAYS.map(() => STARTS.map(() => []));
+  const curves = WEEKDAYS.map(() => new Map());
+  let observations = 0, accepted = 0;
+  for (const day of days) {
+    const points = cleanPoints(day.points).filter(([t]) => t >= OPEN && t < CLOSE);
+    const w = weekday(day.date);
+    observations += points.length;
+    const bins = new Map();
+    for (const [t, n] of points) {
+      const bin = Math.floor(t / 600) * 600;
+      if (!bins.has(bin)) bins.set(bin, []);
+      bins.get(bin).push(n);
+    }
+    for (const [bin, values] of bins) {
+      if (!curves[w].has(bin)) curves[w].set(bin, []);
+      curves[w].get(bin).push(mean(values)); // Each day has equal weight.
+    }
+    STARTS.forEach((start, i) => {
+      const stats = windowStats(points, start, threshold, includeSparse);
+      if (stats) { buckets[w][i].push(stats); accepted++; }
+    });
+  }
+  const heatmap = buckets.map((row, w) => row.map((values, i) => ({weekday: w, start: STARTS[i], days: values.length, probability: values.length >= minimumDays ? values.filter(v => v.comfortable).length / values.length : null, average: mean(values.map(v => v.average)), p90: mean(values.map(v => v.p90)), sparseDays: values.filter(v => v.sparse).length})));
+  const best = heatmap.map(row => row.filter(cell => cell.probability !== null).sort((a, b) => b.probability - a.probability || a.p90 - b.p90 || a.average - b.average || a.start - b.start)[0] ?? null);
+  return {heatmap, best, observations, accepted, curves: curves.map(bins => [...bins].sort((a, b) => a[0] - b[0]).map(([time, values]) => ({time, value: mean(values), days: values.length})))};
+}
+export function segments(points, maxGap = 390) {
+  const result = [];
+  for (const point of points) {
+    if (!result.length || point[0] - result.at(-1).at(-1)[0] > maxGap) result.push([]);
+    result.at(-1).push(point);
+  }
+  return result;
+}
+export function parseCountCSV(text) {
+  // Published counts are two-column CSV; support quoted fields and escaped quotes.
+  const rows = []; let row = [], value = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') { if (quoted && text[i + 1] === '"') { value += '"'; i++; } else quoted = !quoted; }
+    else if (c === ',' && !quoted) { row.push(value.trim()); value = ''; }
+    else if (c === '\n' && !quoted) { row.push(value.trim()); rows.push(row); row = []; value = ''; }
+    else if (c !== '\r' || quoted) value += c;
+  }
+  row.push(value.trim()); rows.push(row);
+  const cells = rows.find(r => r[0].replace(/^\uFEFF/, '') === '重訓室');
+  if (!cells || !/^(\d+)\s*人?$/.test(cells[1])) return null;
+  const n = Number(cells[1].replace(/\s*人$/, ''));
+  return n <= 500 ? n : null;
+}

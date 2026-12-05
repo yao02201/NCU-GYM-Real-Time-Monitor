@@ -1,4 +1,6 @@
 *.csv
+!gym_count/gym_count_*.csv
+web/data/
 __pycache__/
 *.py[cod]
 .pytest_cache/

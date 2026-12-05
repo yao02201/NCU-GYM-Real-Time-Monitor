@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="I-GYM: explore NCU gym crowd history, find a quieter workout hour, and browse daily occupancy on a calendar.">
+  <meta name="theme-color" content="#7956a6">
+  <title>I-GYM · Find your quiet hour</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#explore">Skip to charts</a>
+  <header class="topbar wrap">
+    <a class="brand" href="./" aria-label="I-GYM home"><img src="icon.svg" alt="" width="38" height="38">I-GYM<span>NCU CROWD OBSERVATORY</span></a>
+    <nav aria-label="Main"><a href="#daily">Daily archive</a><a href="https://github.com/yao02201/NCU-GYM-Real-Time-Monitor">GitHub</a></nav>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">FOR THE LIFTERS WHO LIKE A LITTLE SPACE</p>
+        <h1 id="page-title">Less crowd.<br><em>More gains.</em></h1>
+        <p class="intro">中央健人，先看人數再出發。<br>找個舒服的一小時，把等待的時間拿來健爆。</p>
+        <p id="archive-span" class="archive-span">Loading your crowd archive…</p>
+      </div>
+      <aside class="live-card" aria-labelledby="live-title">
+        <div class="live-heading"><h2 id="live-title">Gym right now</h2><span id="live-badge" class="badge">Checking</span></div>
+        <div class="live-number"><strong id="live-count">—</strong><span>people</span></div>
+        <p id="live-message">Connecting to the official source.</p>
+        <p id="live-time" class="meta">All times · Asia/Taipei</p>
+        <button id="refresh-live" class="text-button" type="button">Refresh count</button>
+      </aside>
+    </section>
+
+    <section id="explore" class="explore" aria-labelledby="explore-title">
+      <div class="section-heading"><div><p class="eyebrow">YOUR TIME, YOUR CROWD LIMIT</p><h2 id="explore-title">Find your quiet hour</h2></div><button id="download-range" type="button" class="secondary" disabled>Download CSV</button></div>
+      <form id="filters" class="filters">
+        <label>From<input id="date-from" type="date" required disabled></label>
+        <label>To<input id="date-to" type="date" required disabled></label>
+        <label>Comfort limit <span class="label-unit">people</span><input id="threshold" type="number" min="0" max="500" step="1" value="30" required></label>
+        <label>Minimum sample days<select id="minimum-days"><option value="1">1 day · exploratory</option><option value="3" selected>3 days</option><option value="5">5 days</option><option value="10">10 days</option></select></label>
+        <div class="presets" role="group" aria-label="Date range shortcuts"><button type="button" data-range="30">30 days</button><button type="button" data-range="90">90 days</button><button type="button" data-range="all">All data</button></div>
+      </form>
+      <div class="filter-bottom"><label class="checkbox"><input id="include-sparse" type="checkbox" checked>Include quality-checked 5-min snapshots</label><span>Changes redraw automatically · Taipei time</span></div>
+      <p id="notice" class="notice" role="status" aria-live="polite">Loading historical data…</p>
+      <div id="summary" class="summary" aria-live="polite"><div><strong id="stat-days">—</strong><span>recorded days</span></div><div><strong id="stat-readings">—</strong><span>opening-hour readings</span></div><div><strong id="stat-windows">—</strong><span>quality-checked hours</span></div></div>
+    </section>
+
+    <section class="panel" aria-labelledby="heat-title">
+      <div class="panel-heading"><div><p class="eyebrow">THE BIG PICTURE</p><h2 id="heat-title">A little breathing room</h2><p>每個星期，哪一小時更有機會舒服健？</p></div><button type="button" class="text-button export" data-chart="heat-chart">Save SVG</button></div>
+      <div class="heat-legend"><span class="legend-missing"></span><span>Not enough data</span><span class="heat-gradient"></span><span>0–100% comfortable</span><span class="star">★</span><span>Best observed hour</span></div>
+      <div class="chart-scroll"><div id="heat-chart" class="chart heat-chart" aria-label="Comfortable one-hour probability by weekday and start time"></div></div>
+      <p id="heat-detail" class="chart-note" aria-live="polite">Hover, focus, or tap a cell for its sample size. These are historical frequencies, not predictions.</p>
+      <div id="best-hours" class="best-hours" aria-label="Best observed hour per weekday"></div>
+      <details class="method"><summary>How is a comfortable hour calculated?</summary><p id="comfort-rule">At least 90% of observations in a 60-minute window must be at or below your crowd limit.</p><p>1-min records: ≥45 observations, first/last within 2.5 min of the boundaries, no gap over 5 min. With 5-min snapshots enabled: sparse windows need ≥10 observations, boundaries within 6 min, and no gap over 6.5 min. Sparse and dense observations have different uncertainty; turn snapshots off for a stricter comparison.</p><p>每格顯示符合條件的一小時，在有完整資料的日期中所占的比例。灰格不是 0 人或 0%：它可能只是缺資料或樣本天數不足。固定分析時段為 09:00–20:50，臨時休館未另行判定。</p></details>
+    </section>
+
+    <section class="panel" aria-labelledby="average-title">
+      <div class="panel-heading"><div><p class="eyebrow">SAME WEEKDAY, DIFFERENT RHYTHM</p><h2 id="average-title">Average people by weekday</h2><p>10-minute bins. Each recorded day has equal weight.</p></div><button type="button" class="text-button export" data-chart="average-chart">Save SVG</button></div>
+      <div id="weekday-legend" class="weekday-legend" role="group" aria-label="Toggle weekdays"></div>
+      <div id="average-chart" class="chart line-chart"></div>
+      <p class="chart-note">點選星期可顯示／隱藏走勢。未記錄的時段保持空白，不補零、不跨越缺口。</p>
+    </section>
+
+    <section id="daily" class="panel daily-panel" aria-labelledby="daily-title">
+      <div class="panel-heading"><div><p class="eyebrow">ONE DAY AT A TIME</p><h2 id="daily-title">Your crowd calendar</h2><p>挑一天，看看那天健身房的節奏。</p></div><button type="button" class="text-button export" data-chart="daily-chart">Save SVG</button></div>
+      <div class="daily-layout">
+        <div class="calendar-side">
+          <div class="calendar-navigation"><button id="previous-month" type="button" aria-label="Previous month">‹</button><label class="sr-only" for="calendar-month">Calendar month</label><input id="calendar-month" type="month" disabled><button id="next-month" type="button" aria-label="Next month">›</button></div>
+          <div class="calendar-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div id="calendar" class="calendar" role="group" aria-label="Choose a recorded date"></div>
+          <p class="calendar-key"><span></span>Recorded day · gray dates have no records</p>
+          <p class="meta">Calendar selection is independent of the statistics date range.</p>
+        </div>
+        <div class="daily-main"><h3 id="selected-date">Choose a day</h3><div id="day-stats" class="day-stats"></div><div id="daily-chart" class="chart line-chart"></div><p id="day-detail" class="chart-note" role="status"></p></div>
+      </div>
+    </section>
+
+    <footer><div><a class="footer-brand" href="./">I-GYM</a><p>Less waiting. More lifting. 要猛 !!</p></div><div><p>Independent student project · <a href="https://pe.ncu.edu.tw/about/66.html">NCU PE Office data</a></p><p>Archive updates target every 5 min during 09:00–20:50. GitHub scheduling may be delayed or skipped. No backfilled or predicted readings.</p><p id="build-time"></p></div></footer>
+  </main>
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <noscript><p class="notice">Enable JavaScript to explore the charts. CSV records are also available on GitHub.</p></noscript>
+</body>
+</html>

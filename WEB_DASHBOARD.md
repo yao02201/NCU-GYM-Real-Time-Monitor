@@ -1,0 +1,55 @@
+# I-GYM web archive
+
+[Open the interactive dashboard](https://yao02201.github.io/NCU-GYM-Real-Time-Monitor/)
+
+- Choose a date range for the comfort heatmap and equal-day-weight weekday averages.
+- Change the acceptable crowd limit and minimum sample days; charts update automatically.
+- Click a recorded calendar date to plot that day's readings. The calendar is independent of the statistics range.
+- Toggle weekday lines, inspect samples with tooltips, download range CSV, or save SVG charts.
+- All dates and times are **Asia/Taipei**, including when viewed abroad.
+
+## Data and collection
+
+The public archive contains only `timestamp,count` CSV records in `gym_count/`. The initial upload includes **156 recorded days / 102,789 observations**, from 2026-03-21 to 2026-12-04. A missing date is not an empty gym: only periods when readings were actually recorded are available.
+
+`.github/workflows/gym-pages.yml` targets one official reading every **5 minutes during 09:00–20:50 Taipei time**. GitHub Actions schedules can run late or be skipped, and scheduled workflows can be disabled after repository inactivity. This is not a guaranteed real-time recorder. Check the repository's Actions tab if collection stops.
+
+The collector securely discovers the public Google Sheets feed embedded in the [official NCU page](https://pe.ncu.edu.tw/about/66.html). A previously discovered HTTPS feed can be reused if the wrapper is unavailable. TLS verification is never disabled. Source/network errors and `N/A` are recorded as statuses, **not zero-count observations**. The wrapper certificate was expired during setup on 2026-12-05; collection will retry on schedule and resume once a secure source becomes available.
+
+The live card tries the published feed directly when available. Browser CORS/network restrictions fall back to a snapshot no older than 15 minutes, labeled as a snapshot. Fetch time does not prove when the upstream counter last changed. A stale count is hidden rather than presented as current.
+
+The official feed provides a current count, not a historical API. Past gaps cannot be reconstructed. New server observations are committed by the workflow, then deployed in the **same run**; this avoids relying on bot commits to trigger another workflow. No computer needs to stay on for server collection. New desktop CSV files still need to be committed/pushed separately; pull the remote's new records before pushing.
+
+## Statistics
+
+- Fixed analysis hours: **09:00–20:50**. Temporary closures are not inferred.
+- Weekday averages use 10-minute bins, averaging within each date first, then equally across dates with data in that bin. Missing bins are not zero-filled.
+- Comfortable hour: **at least 90% of actual readings** are at or below the selected limit. This is an observed frequency, not a forecast.
+- Dense (roughly 1-minute) windows: at least 45 readings, boundary coverage within 2.5 minutes, gaps at most 5 minutes.
+- Optional sparse (median gap >2 minutes) windows: at least 10 readings, boundary coverage within 6 minutes, gaps at most 6.5 minutes. Disable sparse snapshots for the original dense-data rule.
+- Minimum sample days are applied per weekday/start-time cell. Gray cells mean insufficient evidence. Stars rank by comfortable fraction, then lower P90, then lower average, then earlier start.
+- Daily paths and shading begin/end on actual observations and break at gaps over 6.5 minutes. These criteria are different from the stricter dense heatmap quality rule.
+
+## Local preview
+
+```powershell
+python -m pip install requests beautifulsoup4
+python tools/build_web_data.py
+python -m http.server 8766 --bind 127.0.0.1 --directory web
+```
+
+Open `http://127.0.0.1:8766/`. `web/data/` is generated and ignored by Git; the workflow recreates it from the CSV archive. No JavaScript build step or chart CDN is required.
+
+```powershell
+python -m unittest discover -s tests -p test_web_data.py -v
+node --test tests/web_analysis.test.mjs
+python tools/collect_snapshot.py
+```
+
+GitHub Pages is configured to use **GitHub Actions**. The workflow supports push, schedule, and manual dispatch. Its build job needs `contents: write` to preserve readings; its deployment job uses `pages: write` and `id-token: write`. No new persistent secret is required.
+
+`tools/manage_pages.py` is an optional maintainer helper for Pages setup/status/manual dispatch. It uses existing Git credentials in memory only and never logs or saves them. It does not create credentials or expand access.
+
+## 中文
+
+網頁可選日期區間、舒適人數門檻、最少樣本天數，自動重繪熱圖與星期平均走勢；下方月曆可獨立點選單日曲線。新資料透過 GitHub Actions 定期向官方來源擷取並保存，排程可能延遲，缺資料不會補成 0。官方來源無法安全連線時，歷史查詢仍然可用。
