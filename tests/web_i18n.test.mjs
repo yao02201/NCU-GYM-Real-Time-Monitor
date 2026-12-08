@@ -24,3 +24,25 @@ test('archive sentence is concise and follows changing data dates',()=>{
   setLanguage('zh');assert.ok(archiveSummary('2026-03-21','2026-12-05',157).includes('157'));
   setLanguage('en');
 });
+test('workout descriptions translate duration and scaled sample requirements',()=>{
+  for(const lang of ['en','zh']) {
+    setLanguage(lang);
+    const args={minutes:120,hours:2,limit:40,denseSamples:90,sparseSamples:20};
+    assert.ok(t('comfortRule',args).includes('120'));
+    assert.ok(t('samplingMethod',args).includes('90'));
+    assert.ok(t('samplingMethod',args).includes('20'));
+    assert.ok(t('mobileHeatHint',args).includes('120'));
+  }
+  setLanguage('en');
+});
+test('settings defaults and visible controls match the simplified design',()=>{
+  const html=readFileSync(new URL('../web/index.html',import.meta.url),'utf8');
+  const app=readFileSync(new URL('../web/app.mjs',import.meta.url),'utf8');
+  assert.match(html,/id="threshold"[^>]*value="40"/);
+  assert.ok(!html.includes('id="minimum-days"'));
+  assert.ok(!html.includes('data-i18n="redrawNote"'));
+  assert.ok(!html.includes('class="hero-mark"'));
+  assert.match(app,/MINIMUM_SAMPLE_DAYS = 3/);
+  assert.match(html,/data-range="7"/);assert.ok(!html.includes('data-range="90"'));
+  assert.match(html,/id="forecast-title"/);
+});

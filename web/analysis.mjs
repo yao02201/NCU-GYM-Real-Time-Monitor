@@ -2,7 +2,22 @@
 export const OPEN = 9 * 3600;
 export const CLOSE = (20 * 60 + 50) * 60;
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-export const STARTS = Array.from({length: 66}, (_, i) => OPEN + i * 600);
+function workoutSeconds(durationMinutes) {
+  if (![60, 120].includes(durationMinutes)) throw new RangeError('Workout time must be 60 or 120 minutes');
+  return durationMinutes * 60;
+}
+export function workoutStarts(durationMinutes = 60) {
+  const duration = workoutSeconds(durationMinutes);
+  return Array.from({length:Math.floor((CLOSE - OPEN - duration) / 600) + 1}, (_, i) => OPEN + i * 600);
+}
+export const STARTS = workoutStarts();
+export function dateRangeForPreset(first, last, today, value) {
+  if (value === 'all') return {from:first, to:last};
+  if (!['7', '30'].includes(String(value))) throw new RangeError('Unsupported date shortcut');
+  const start = new Date(`${today}T00:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - Number(value) + 1);
+  return {from:[first, start.toISOString().slice(0,10)].sort().at(-1), to:today};
+}
 export const weekday = date => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
 export const clock = second => `${String(Math.floor(second / 3600)).padStart(2, '0')}:${String(Math.floor(second / 60) % 60).padStart(2, '0')}`;
 export const mean = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
@@ -50,19 +65,22 @@ export function filterInactive(points, exclude = true) {
   });
   return {points: kept, intervals, excluded: points.length - kept.length};
 }
-export function windowStats(points, start, threshold, includeSparse = true) {
-  const rows = points.filter(([t]) => t >= start && t < start + 3600);
-  if (rows.length < 10) return null;
+export function windowStats(points, start, threshold, includeSparse = true, durationMinutes = 60) {
+  const duration = workoutSeconds(durationMinutes), hours = durationMinutes / 60;
+  if (start < OPEN || start + duration > CLOSE) return null;
+  const rows = points.filter(([t]) => t >= start && t < start + duration);
+  if (rows.length < 10 * hours) return null;
   const gaps = rows.slice(1).map((p, i) => p[0] - rows[i][0]);
   const sparse = quantile(gaps, 0.5) > 120;
   if (sparse && !includeSparse) return null;
   const margin = sparse ? 360 : 150, maxGap = sparse ? 390 : 300;
-  if (rows.length < (sparse ? 10 : 45) || rows[0][0] > start + margin || rows.at(-1)[0] < start + 3600 - margin || gaps.some(gap => gap > maxGap)) return null;
+  if (rows.length < (sparse ? 10 : 45) * hours || rows[0][0] > start + margin || rows.at(-1)[0] < start + duration - margin || gaps.some(gap => gap > maxGap)) return null;
   const values = rows.map(p => p[1]), under = values.filter(n => n <= threshold).length;
   return {comfortable: under / rows.length >= 0.9, average: mean(values), p90: quantile(values, 0.9), samples: rows.length, sparse};
 }
-export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = true, excludeInactive = true) {
-  const buckets = WEEKDAYS.map(() => STARTS.map(() => []));
+export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = true, excludeInactive = true, durationMinutes = 60) {
+  const starts = workoutStarts(durationMinutes);
+  const buckets = WEEKDAYS.map(() => starts.map(() => []));
   const curves = WEEKDAYS.map(() => new Map());
   let observations = 0, accepted = 0, excluded = 0, flaggedIntervals = 0;
   for (const day of days) {
@@ -81,14 +99,14 @@ export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = t
       if (!curves[w].has(bin)) curves[w].set(bin, []);
       curves[w].get(bin).push(mean(values)); // Each day has equal weight.
     }
-    STARTS.forEach((start, i) => {
-      const stats = windowStats(points, start, threshold, includeSparse);
+    starts.forEach((start, i) => {
+      const stats = windowStats(points, start, threshold, includeSparse, durationMinutes);
       if (stats) { buckets[w][i].push(stats); accepted++; }
     });
   }
-  const heatmap = buckets.map((row, w) => row.map((values, i) => ({weekday: w, start: STARTS[i], days: values.length, probability: values.length >= minimumDays ? values.filter(v => v.comfortable).length / values.length : null, average: mean(values.map(v => v.average)), p90: mean(values.map(v => v.p90)), sparseDays: values.filter(v => v.sparse).length})));
+  const heatmap = buckets.map((row, w) => row.map((values, i) => ({weekday: w, start: starts[i], days: values.length, probability: values.length >= minimumDays ? values.filter(v => v.comfortable).length / values.length : null, average: mean(values.map(v => v.average)), p90: mean(values.map(v => v.p90)), sparseDays: values.filter(v => v.sparse).length})));
   const best = heatmap.map(row => row.filter(cell => cell.probability !== null).sort((a, b) => b.probability - a.probability || a.p90 - b.p90 || a.average - b.average || a.start - b.start)[0] ?? null);
-  return {heatmap, best, observations, accepted, excluded, flaggedIntervals, curves: curves.map(bins => [...bins].sort((a, b) => a[0] - b[0]).map(([time, values]) => ({time, value: mean(values), days: values.length})))};
+  return {heatmap, best, observations, accepted, excluded, flaggedIntervals, starts, durationMinutes, curves: curves.map(bins => [...bins].sort((a, b) => a[0] - b[0]).map(([time, values]) => ({time, value: mean(values), days: values.length})))};
 }
 export function segments(points, maxGap = 390) {
   const result = [];

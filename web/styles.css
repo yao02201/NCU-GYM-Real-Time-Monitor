@@ -84,3 +84,25 @@
   .method{font-size:.875rem}.method summary{min-height:38px}
 }
 @media(max-width:360px){.heat-mobile-cells{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* Plain-text brand and duration-aware statistical settings. */
+.hero{grid-template-columns:minmax(0,1fr) 410px;gap:48px}
+.hero h1{display:block;color:var(--purple);font-size:clamp(3.8rem,7vw,5.5rem);letter-spacing:-3px}
+.hero-subtitle{display:inline-block;font-size:.95rem;font-weight:600;text-decoration:none;margin-top:12px;color:var(--purple)}
+.hero-subtitle:hover{text-decoration:underline}
+.hero .intro{margin-top:20px}
+.hero .intro span[lang]{display:inline-block;font-size:1.45rem;font-weight:600;letter-spacing:.08em;margin-top:7px;color:var(--ink)}
+.filters{grid-template-columns:minmax(300px,2fr) minmax(130px,.9fr) minmax(125px,.9fr) minmax(225px,1.5fr);gap:20px}
+.filters fieldset{border:0;padding:0;margin:0;min-width:0}
+.filters legend{padding:0;margin:0 0 9px;font-size:.875rem;font-weight:600}
+.period-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.period-inputs label>span{color:var(--muted);font-weight:500}
+.preset-field .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0}
+.preset-field button{min-height:45px;padding:9px 6px;font-size:.875rem}
+.forecast-panel{background:linear-gradient(110deg,#eee7f6,#faf8fd);border-color:#ded0ed;padding-block:35px}
+.forecast-panel h2{color:var(--purple);font-size:1.65rem;margin:12px 0 10px}
+.forecast-panel p{font-size:1rem;color:var(--muted);max-width:670px;margin:0}
+.forecast-badge{display:inline-block;border:1px solid #cdbbdf;border-radius:20px;padding:4px 12px;font-size:.8rem;font-weight:600;color:#65428d;background:#fff8}
+@media(max-width:1100px){.hero{grid-template-columns:minmax(0,1fr) 370px;gap:30px}.filters{grid-template-columns:minmax(270px,2fr) minmax(130px,1fr) minmax(130px,1fr)}.preset-field{grid-column:1/-1}.preset-field .presets{max-width:370px}}
+@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr) 340px;gap:25px}.hero h1{font-size:4rem}.filters{grid-template-columns:1fr 1fr;gap:16px}.period-fields,.preset-field{grid-column:1/-1}}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:25px}.hero h1{font-size:3.8rem}.hero-subtitle{font-size:.875rem;margin-top:9px}.hero .intro{font-size:1rem}.hero .intro span[lang]{font-size:1.35rem}.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters legend{font-size:.875rem}.period-inputs{gap:12px}.preset-field .presets{max-width:none}.preset-field button{min-height:46px}.forecast-panel h2{font-size:1.35rem}.forecast-panel{padding-block:27px}}

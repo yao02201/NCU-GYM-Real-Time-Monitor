@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="I-GYM: explore NCU gym crowd history, find a quieter workout hour, and browse daily occupancy on a calendar.">
   <meta name="theme-color" content="#7956a6">
-  <title>I NCU-GYM · Real Time Monitor</title>
+  <title>I-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.mjs"></script>
@@ -20,8 +20,9 @@
   <main class="wrap">
     <section class="hero" aria-labelledby="page-title">
       <div class="hero-copy">
-        <h1 id="page-title" aria-label="I NCU-GYM"><img class="hero-mark" src="mark.svg" alt="I"><em>NCU-GYM</em></h1>
-        <p class="intro"><span>Now, Can U Get Your Muscle?</span><br><span lang="zh-Hant">現在你健嗎 ?</span></p>
+        <h1 id="page-title">I-GYM</h1>
+        <a class="hero-subtitle" href="https://github.com/yao02201/NCU-GYM-Real-Time-Monitor">NCU GYM Real Time Monitor</a>
+        <p class="intro"><span>(Now, Can U Get Your Muscle?)</span><br><span lang="zh-Hant">ㄐㄇ ?</span></p>
         <p id="archive-span" class="archive-span" data-i18n="archiveLoading">Loading your crowd archive…</p>
       </div>
       <aside class="live-card" aria-labelledby="live-title">
@@ -34,21 +35,20 @@
     </section>
 
     <section id="explore" class="explore" aria-labelledby="explore-title">
-      <div class="section-heading"><h2 id="explore-title" data-i18n="exploreTitle">Find your quiet hour</h2><button id="download-range" type="button" class="secondary" disabled data-i18n="downloadCSV">Download CSV</button></div>
+      <div class="section-heading"><h2 id="explore-title" data-i18n="exploreTitle">Statistical period settings</h2><button id="download-range" type="button" class="secondary" disabled data-i18n="downloadCSV">Download CSV</button></div>
       <form id="filters" class="filters">
-        <label><span data-i18n="from">From</span><input id="date-from" type="date" required disabled></label>
-        <label><span data-i18n="to">To</span><input id="date-to" type="date" required disabled></label>
-        <label><span data-i18n="comfortLimit">Comfort limit</span> <span class="label-unit" data-i18n="people">people</span><input id="threshold" type="number" min="0" max="500" step="1" value="30" required></label>
-        <label><span data-i18n="minimumDays">Minimum sample days</span><select id="minimum-days"><option value="1" data-i18n="oneDay">1 day · exploratory</option><option value="3" selected data-i18n="threeDays">3 days</option><option value="5" data-i18n="fiveDays">5 days</option><option value="10" data-i18n="tenDays">10 days</option></select></label>
-        <div class="presets" role="group" aria-label="Date range shortcuts" data-i18n-aria="shortcuts"><button type="button" data-range="30" data-i18n="days30">30 days</button><button type="button" data-range="90" data-i18n="days90">90 days</button><button type="button" data-range="all" data-i18n="allData">All data</button></div>
+        <fieldset class="period-fields"><legend data-i18n="statisticalPeriod">Statistical period</legend><div class="period-inputs"><label><span data-i18n="from">From</span><input id="date-from" type="date" required disabled></label><label><span data-i18n="to">To</span><input id="date-to" type="date" required disabled></label></div></fieldset>
+        <label><span data-i18n="comfortLimit">Comfort limit</span> <span class="label-unit">(<span data-i18n="people">people</span>)</span><input id="threshold" type="number" min="0" max="500" step="1" value="40" required></label>
+        <label><span data-i18n="workoutTime">Workout time</span><select id="workout-time"><option value="60" data-i18n="oneHour">1 hr</option><option value="120" data-i18n="twoHours">2 hr</option></select></label>
+        <fieldset class="preset-field"><legend data-i18n="lookbackTitle">Look back from today</legend><div class="presets" role="group" aria-label="Date range shortcuts" data-i18n-aria="shortcuts"><button type="button" data-range="7" data-i18n="days7">7 days</button><button type="button" data-range="30" data-i18n="days30">30 days</button><button type="button" data-range="all" data-i18n="allData">All data</button></div></fieldset>
       </form>
-      <div class="filter-bottom"><div class="quality-options"><label class="checkbox"><input id="include-sparse" type="checkbox" checked><span data-i18n="includeSparse">Include quality-checked 5-min snapshots</span></label><label class="checkbox"><input id="exclude-inactive" type="checkbox" checked><span data-i18n="excludeInactive">Exclude suspected inactive periods</span></label></div><span data-i18n="redrawNote">Changes redraw automatically · Taipei time</span></div>
+      <div class="filter-bottom"><div class="quality-options"><label class="checkbox"><input id="include-sparse" type="checkbox" checked><span data-i18n="includeSparse">Include quality-checked 5-min snapshots</span></label><label class="checkbox"><input id="exclude-inactive" type="checkbox" checked><span data-i18n="excludeInactive">Exclude suspected inactive periods</span></label></div></div>
       <p id="notice" class="notice" role="status" aria-live="polite" data-i18n="loadingHistory">Loading historical data…</p>
       <div id="summary" class="summary" aria-live="polite"><div><strong id="stat-days">—</strong><span data-i18n="recordedDays">recorded days</span></div><div><strong id="stat-readings">—</strong><span data-i18n="openingReadings">eligible readings</span></div><div><strong id="stat-windows">—</strong><span data-i18n="checkedHours">quality-checked windows</span></div></div>
     </section>
 
     <section class="panel" aria-labelledby="heat-title">
-      <div class="panel-heading"><div><h2 id="heat-title" data-i18n="heatTitle">A little breathing room</h2><p data-i18n="heatSubtitle">Which hour is more likely to give you a little space?</p></div><button type="button" class="text-button export" data-chart="heat-chart" data-i18n="saveSVG">Save SVG</button></div>
+      <div class="panel-heading"><div><h2 id="heat-title" data-i18n="heatTitle">Find your quiet hour</h2><p data-i18n="heatSubtitle">Which workout window is more likely to give you a little space?</p></div><button type="button" class="text-button export" data-chart="heat-chart" data-i18n="saveSVG">Save SVG</button></div>
       <div class="heat-legend"><span class="legend-item"><span class="legend-missing"></span><span data-i18n="notEnough">Not enough data</span></span><span class="legend-item"><span class="heat-gradient"></span><span data-i18n="heatScale">0–100% comfortable</span></span><span class="legend-item"><span class="star">★</span><span data-i18n="bestHour">Best observed hour</span></span></div>
       <div class="chart-scroll desktop-heatmap"><div id="heat-chart" class="chart heat-chart" aria-label="Comfortable one-hour probability by weekday and start time" data-i18n-aria="heatLabel"></div></div>
       <div class="mobile-heatmap"><div id="heat-weekdays" class="heat-weekdays" role="group" data-i18n-aria="mobileWeekday" aria-label="Heatmap weekday"></div><p id="heat-mobile-detail" class="chart-note mobile-heat-detail" role="status" data-i18n="mobileHeatHint">Choose a weekday, then tap a start time for details.</p><div id="heat-mobile-cells" class="heat-mobile-cells"></div></div>
@@ -78,7 +78,9 @@
       </div>
     </section>
 
-    <footer><div><a class="footer-brand" href="./">I-GYM</a><p data-i18n="footerSlogan">Less waiting. More lifting.</p></div><div><p><span data-i18n="independent">Independent student project ·</span> <a href="https://pe.ncu.edu.tw/about/66.html" data-i18n="sourceName">NCU PE Office data</a></p><p data-i18n="scheduleNote">Archive updates target every 5 min during 09:00–20:50. GitHub scheduling may be delayed or skipped.</p><p id="build-time"></p></div></footer>
+    <section class="panel forecast-panel" aria-labelledby="forecast-title"><div><span class="forecast-badge" data-i18n="inDevelopment">In development</span><h2 id="forecast-title" data-i18n="forecastTitle">Gym crowd forecasting</h2><p data-i18n="forecastTeaser">A little foresight for your next workout. Stay tuned—forecasts are not available yet.</p></div></section>
+
+    <footer><div><a class="footer-brand" href="./">I-GYM</a><p data-i18n="footerSlogan">Less waiting. More lifting.</p></div><div><p><span data-i18n="independent">Independent student project · Real-time occupancy data from</span> <a href="https://pe.ncu.edu.tw/about/66.html" data-i18n="sourceName">NCU PE Office</a></p><p data-i18n="scheduleNote">Archive updates target every 5 min during 09:00–20:50. GitHub scheduling may be delayed or skipped.</p><p id="build-time"></p></div></footer>
   </main>
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
   <noscript><p class="notice" data-i18n="noscript">Enable JavaScript to explore the charts. CSV records are also available on GitHub.</p></noscript>

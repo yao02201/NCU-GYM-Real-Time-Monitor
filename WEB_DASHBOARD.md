@@ -3,7 +3,8 @@
 [Open the interactive dashboard](https://yao02201.github.io/NCU-GYM-Real-Time-Monitor/)
 
 - Choose a date range for the comfort heatmap and equal-day-weight weekday averages.
-- Change the acceptable crowd limit and minimum sample days; charts update automatically.
+- Change the acceptable crowd limit (default **40 people**) and workout time (**1 or 2 hours**); charts update automatically. Each heatmap cell requires **3 sample days**, fixed rather than a visible selector.
+- The default range is the last 30 days. Shortcuts offer **7 days / 30 days / All data**; lookback periods end on **today in Taipei**, not the last recorded date. All data covers the archive's actual first/last recorded dates.
 - Click a recorded calendar date to plot that day's readings. The calendar is independent of the statistics range.
 - Toggle weekday lines, inspect samples with tooltips, download range CSV, or save SVG charts.
 - All dates and times are **Asia/Taipei**, including when viewed abroad.
@@ -27,10 +28,10 @@ The official feed provides a current count, not a historical API. Past gaps cann
 
 - Fixed analysis hours: **09:00–20:50**. Temporary closures are not inferred.
 - Weekday averages use 10-minute bins, averaging within each date first, then equally across dates with data in that bin. Missing bins are not zero-filled.
-- Comfortable hour: **at least 90% of actual readings** are at or below the selected limit. This is an observed frequency, not a forecast.
-- Dense (roughly 1-minute) windows: at least 45 readings, boundary coverage within 2.5 minutes, gaps at most 5 minutes.
-- Optional sparse (median gap >2 minutes) windows: at least 10 readings, boundary coverage within 6 minutes, gaps at most 6.5 minutes. Disable sparse snapshots for the original dense-data rule.
-- Minimum sample days are applied per weekday/start-time cell. Gray cells mean insufficient evidence. Stars rank by comfortable fraction, then lower P90, then lower average, then earlier start.
+- Comfortable workout: **at least 90% of actual readings across the full selected duration** are at or below the limit. This is an observed frequency, not a forecast. A 2-hour window must end by 20:50, so its last possible start is 18:50 (versus 19:50 for 1 hour).
+- Dense (roughly 1-minute) windows: at least 45 readings per workout hour (90 for 2 hours), boundary coverage within 2.5 minutes, gaps at most 5 minutes.
+- Optional sparse (median gap >2 minutes) windows: at least 10 readings per workout hour (20 for 2 hours), boundary coverage within 6 minutes, gaps at most 6.5 minutes. Disable sparse snapshots for the original dense-data rule.
+- The fixed 3 sample days are applied per weekday/start-time cell. A 7-day range typically cannot provide 3 occurrences of a weekday, so its heatmap may be gray even while average curves have data. Gray means insufficient evidence. Stars rank by comfortable fraction, then lower P90, then lower average, then earlier start.
 - Daily paths and shading begin/end on actual observations and break at gaps over 6.5 minutes. These criteria are different from the stricter dense heatmap quality rule.
 - **Suspected inactive periods:** at least 60 elapsed minutes with `max(count) − min(count) < 3`, without any gap over 6.5 minutes. These periods are excluded from averages, heatmaps, recommendations, and daily summaries by default. The web filter can be disabled for comparison. Gray bands identify excluded periods on daily charts. This is a heuristic, **not proof that the gym was closed**; truly quiet periods may be flagged too. Raw CSV and CSV downloads are never deleted or rewritten by this filter.
 - The same exclusion applies to Python analysis and the desktop history dashboard. Use `python gym_analysis.py --include-stagnant` to include flagged readings in command-line statistics.
@@ -61,5 +62,7 @@ GitHub Pages is configured to use **GitHub Actions**. The workflow supports push
 網頁可選日期區間、舒適人數門檻、最少樣本天數，自動重繪熱圖與星期平均走勢；下方月曆可獨立點選單日曲線。新資料透過 GitHub Actions 定期向官方來源擷取並保存，排程可能延遲，缺資料不會補成 0。官方來源無法安全連線時，歷史查詢仍然可用。
 
 手機／電腦排版會依視窗寬度自動切換；預設英文，右上角可切換中文。疑似停滯區間預設排除，原始紀錄不刪除，並可取消勾選以比較結果。
+
+網頁預設門檻為 40 人，可選 1／2 小時健身視窗；每格最少樣本固定 3 天。近 7／30 天從台北的今天往回算，沒有紀錄的日期不會補零。頁尾的預測區僅為開發中預告，尚未提供預測結果。桌面分析指令仍使用原本的一小時規則。
 
 桌面小視窗保留四個既有主題，另增加第五個「＋」色點：點選後開啟原生調色盤，自訂背景色、記住選色，並自動搭配有對比的文字及曲線；此模式不顯示花朵等裝飾。也可從右鍵選單的 **Custom color…** 開啟。更新後請重啟小視窗一次。

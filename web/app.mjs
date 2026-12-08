@@ -1,14 +1,23 @@
-import {OPEN, CLOSE, STARTS, WEEKDAYS, weekday, clock, mean, cleanPoints, analyze, segments, parseCountCSV, filterInactive} from './analysis.mjs';
+import {OPEN, CLOSE, WEEKDAYS, weekday, clock, mean, cleanPoints, analyze, segments, parseCountCSV, filterInactive, dateRangeForPreset} from './analysis.mjs';
 import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#7956a6', '#c7517e', '#ac7e21', '#307765', '#477daf', '#aa78bc', '#cb754e'];
+const MINIMUM_SAMPLE_DAYS = 3;
 const cache = new Map(), visible = new Set(WEEKDAYS.map((_, i) => i));
 let manifest, result, selectedDay, selectedRows = [], currentDays = [], rangeToken = 0, dayToken = 0, liveBusy = false, lastLive, activeHeatWeekday = 0;
 const formatNumber = value => new Intl.NumberFormat(locale()).format(value);
 const dateLabel = date => new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {timeZone:'UTC', weekday:'long', year:'numeric', month:'short', day:'numeric'});
 const formatStamp = stamp => new Date(stamp).toLocaleString(language==='zh'?'zh-TW':'en-GB',{timeZone:'Asia/Taipei',hour12:false});
 const taipeiNow = () => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Taipei', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+const workoutMinutes = () => Number($('workout-time').value);
+const workoutArgs = (minutes = workoutMinutes()) => ({limit:$('threshold').value,minutes,hours:minutes/60,denseSamples:45*minutes/60,sparseSamples:10*minutes/60});
+function renderWorkoutCopy() {
+  const args = workoutArgs();
+  for(const key of ['heatSubtitle','comfortRule','samplingMethod','mobileHeatHint'])
+    document.querySelectorAll(`[data-i18n="${key}"]`).forEach(node=>{node.textContent=t(key,args);});
+  $('heat-chart').setAttribute('aria-label',t('heatLabel',args));
+}
 const text = (tag, value, className) => {const el = document.createElement(tag); el.textContent = value; if (className) el.className = className; return el;};
 function svgNode(tag, attrs = {}, value) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -88,13 +97,13 @@ function heatColor(value) {
   return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`;
 }
 function heatMessage(cell) {
-  return `${weekdayNames()[cell.weekday]} · ${clock(cell.start)}–${clock(cell.start+3600)}\n${cell.probability===null?t('notEnough'):t('comfortable',{percent:Math.round(cell.probability*100)})} · ${t('sampleDays',{days:cell.days})}${cell.sparseDays?t('sparseDays',{days:cell.sparseDays}):''}`;
+  return `${weekdayNames()[cell.weekday]} · ${clock(cell.start)}–${clock(cell.start+result.durationMinutes*60)}\n${cell.probability===null?t('notEnough'):t('comfortable',{percent:Math.round(cell.probability*100)})} · ${t('sampleDays',{days:cell.days})}${cell.sparseDays?t('sparseDays',{days:cell.sparseDays}):''}`;
 }
 function renderMobileHeatmap() {
   if(!result)return;
   $('heat-weekdays').replaceChildren(...weekdayNames().map((name,index)=>{
     const button=text('button',name);button.type='button';button.setAttribute('aria-pressed',String(index===activeHeatWeekday));
-    button.addEventListener('click',()=>{activeHeatWeekday=index;renderMobileHeatmap();$('heat-mobile-detail').textContent=t('mobileHeatHint');});return button;
+    button.addEventListener('click',()=>{activeHeatWeekday=index;renderMobileHeatmap();$('heat-mobile-detail').textContent=t('mobileHeatHint',workoutArgs(result.durationMinutes));});return button;
   }));
   $('heat-mobile-cells').replaceChildren(...result.heatmap[activeHeatWeekday].map(cell=>{
     const button=text('button','','heat-mobile-cell'), value=cell.probability, message=heatMessage(cell);
@@ -111,8 +120,8 @@ function renderMobileHeatmap() {
 function renderHeatmap() {
   if (!result) return;
   const width = Math.max(850, $('heat-chart').clientWidth), height=286, left=48, right=6, top=8, bottom=44;
-  const cellWidth=(width-left-right)/STARTS.length, cellHeight=(height-top-bottom)/7;
-  const svg = makeSVG($('heat-chart'),width,height,t('heatLabel'));
+  const cellWidth=(width-left-right)/result.starts.length, cellHeight=(height-top-bottom)/7;
+  const svg = makeSVG($('heat-chart'),width,height,t('heatLabel',workoutArgs(result.durationMinutes)));
   result.heatmap.forEach((row,w) => {
     svg.append(svgNode('text',{x:left-10,y:top+w*cellHeight+cellHeight/2+5,'text-anchor':'end'},weekdayNames()[w]));
     row.forEach((cell,i) => {
@@ -125,11 +134,11 @@ function renderHeatmap() {
       if (result.best[w]?.start===cell.start) svg.append(svgNode('text',{x:left+(i+.5)*cellWidth,y:top+w*cellHeight+cellHeight/2+5,'text-anchor':'middle',style:'font-size:14px;fill:#fff;stroke:#523670;stroke-width:.4px;pointer-events:none'},'★'));
     });
   });
-  for (let hour=9;hour<=19;hour++) {
+  for (let hour=9;hour<=Math.floor(result.starts.at(-1)/3600);hour++) {
     const index=(hour-9)*6;
     svg.append(svgNode('text',{x:left+(index+.5)*cellWidth,y:height-bottom+23,'text-anchor':'middle'},`${String(hour).padStart(2,'0')}:00`));
   }
-  svg.append(svgNode('text',{x:width/2,y:height-1,'text-anchor':'middle',class:'axis-title'},t('workoutStart')));
+  svg.append(svgNode('text',{x:width/2,y:height-1,'text-anchor':'middle',class:'axis-title'},t('workoutStart',workoutArgs(result.durationMinutes))));
   $('best-hours').replaceChildren(...result.best.map((best,w)=>{
     const el=text('div','', 'best-hour');
     el.append(text('span',weekdayNames()[w],'weekday'),text('strong',best?clock(best.start):'—'),text('small',best?`${Math.round(best.probability*100)}% · n=${best.days}`:t('notEnough')));
@@ -163,13 +172,13 @@ async function updateRange() {
     const days=await loadDays(dates);
     if(token!==rangeToken)return;
     currentDays=days;
-    result=analyze(days,Number($('threshold').value),Number($('minimum-days').value),$('include-sparse').checked,$('exclude-inactive').checked);
+    result=analyze(days,Number($('threshold').value),MINIMUM_SAMPLE_DAYS,$('include-sparse').checked,$('exclude-inactive').checked,workoutMinutes());
     $('stat-days').textContent=formatNumber(days.length);
     $('stat-readings').textContent=formatNumber(result.observations);
     $('stat-windows').textContent=formatNumber(result.accepted);
     $('notice').textContent=dates.length?t('rangeSummary',{from,to,days:dates.length})+(result.best.every(v=>!v)?` · ${t('noHours')}`:''):t('noRange');
     if(result.excluded)$('notice').textContent+=` · ${t('excludedSummary',{count:formatNumber(result.excluded)})}`;
-    $('comfort-rule').textContent=t('comfortRule',{limit:$('threshold').value});
+    renderWorkoutCopy();
     renderHeatmap(); renderAverage(); renderDailyChart();
     $('download-range').disabled=!days.length;
   } catch(error) {
@@ -223,10 +232,9 @@ function moveMonth(direction) {
   $('calendar-month').value=date.toISOString().slice(0,7);renderCalendar();
 }
 function preset(value) {
-  const last=manifest.days.at(-1).date, start=new Date(`${last}T00:00:00Z`);
-  if(value!=='all')start.setUTCDate(start.getUTCDate()-Number(value)+1);
-  $('date-from').value=value==='all'?manifest.days[0].date:[manifest.days[0].date,start.toISOString().slice(0,10)].sort().at(-1);
-  $('date-to').value=last;
+  const range=dateRangeForPreset(manifest.days[0].date,manifest.days.at(-1).date,taipeiNow(),value);
+  $('date-from').value=range.from;
+  $('date-to').value=range.to;
   document.querySelectorAll('[data-range]').forEach(button=>button.classList.toggle('active',button.dataset.range===String(value)));
   updateRange();
 }
@@ -299,8 +307,8 @@ function renderWeekdayLegend() {
 function applyLanguage(value,persist=true) {
   setLanguage(value);document.documentElement.lang=language==='zh'?'zh-Hant':'en';document.title=t('pageTitle');
   if(persist)try{localStorage.setItem('i-gym-language',language);}catch{}
-  document.querySelectorAll('[data-i18n]').forEach(node=>{node.textContent=t(node.dataset.i18n,{limit:$('threshold').value});});
-  document.querySelectorAll('[data-i18n-aria]').forEach(node=>{node.setAttribute('aria-label',t(node.dataset.i18nAria));});
+  document.querySelectorAll('[data-i18n]').forEach(node=>{node.textContent=t(node.dataset.i18n,workoutArgs());});
+  document.querySelectorAll('[data-i18n-aria]').forEach(node=>{node.setAttribute('aria-label',t(node.dataset.i18nAria,workoutArgs()));});
   document.querySelectorAll('[data-language]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===language)));
   hideTip();renderWeekdayLegend();renderArchiveHeader();renderCalendar();renderDailyChart();renderLive();
   if(manifest)updateRange();
@@ -315,7 +323,7 @@ async function start() {
     for(const id of ['date-from','date-to']){$(id).min=first;$(id).max=[last,taipeiNow()].sort().at(-1);$(id).disabled=false;}
     $('calendar-month').min=first.slice(0,7);$('calendar-month').max=last.slice(0,7);$('calendar-month').value=last.slice(0,7);$('calendar-month').disabled=false;
     activeHeatWeekday=weekday(taipeiNow());renderWeekdayLegend();
-    preset('90');selectDay(last);refreshLive();
+    preset('30');selectDay(last);refreshLive();
     setInterval(()=>{if(!document.hidden)refreshLive();},60000);
   } catch(error) {$('notice').textContent=t('archiveError');$('notice').classList.add('error');$('archive-span').textContent=t('archiveUnavailable');$('live-message').textContent=t('noCurrent');}
 }

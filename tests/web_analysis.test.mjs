@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPEN,CLOSE,STARTS,weekday,clock,cleanPoints,windowStats,analyze,segments,parseCountCSV,stagnantIntervals,filterInactive} from '../web/analysis.mjs';
+import {OPEN,CLOSE,STARTS,weekday,clock,cleanPoints,windowStats,analyze,segments,parseCountCSV,stagnantIntervals,filterInactive,workoutStarts,dateRangeForPreset} from '../web/analysis.mjs';
 
 const dense = (count=30) => Array.from({length:60},(_,i)=>[OPEN+i*60,count]);
 test('Taipei calendar and last full opening-hour window',()=>{
@@ -67,4 +67,40 @@ test('flagged raw records remain intact and opt-out restores statistics',()=>{
   assert.equal(analyze(days,30,1,true,false).observations,121);
   assert.equal(points.length,121);
   assert.equal(filterInactive(points,false).points.length,121);
+});
+test('two-hour start times never extend beyond closing',()=>{
+  assert.equal(workoutStarts(60).length,66);
+  assert.equal(workoutStarts(120).length,60);
+  assert.equal(workoutStarts(120).at(-1)+7200,CLOSE);
+  assert.throws(()=>workoutStarts(90),RangeError);
+});
+test('two-hour comfort evaluates both hours, not only the first',()=>{
+  const points=Array.from({length:120},(_,i)=>[OPEN+i*60,i<60?20:50]);
+  assert.equal(windowStats(points,OPEN,40,true,60).comfortable,true);
+  assert.equal(windowStats(points,OPEN,40,true,120).comfortable,false);
+  assert.equal(windowStats(points.slice(0,60),OPEN,40,true,120),null);
+  assert.equal(windowStats(points,19*3600,40,true,120),null);
+});
+test('two-hour 90 percent boundary and sparse quality scale with duration',()=>{
+  const points=Array.from({length:120},(_,i)=>[OPEN+i*60,i<108?40:41]);
+  assert.equal(windowStats(points,OPEN,40,true,120).comfortable,true);
+  points[107][1]=41;assert.equal(windowStats(points,OPEN,40,true,120).comfortable,false);
+  const sparse=Array.from({length:24},(_,i)=>[OPEN+i*300,20]);
+  assert.equal(windowStats(sparse,OPEN,40,true,120).comfortable,true);
+  assert.equal(windowStats(sparse,OPEN,40,false,120),null);
+  assert.equal(windowStats(sparse.filter((_,i)=>i!==17),OPEN,40,true,120),null);
+});
+test('two-hour analysis uses matching grid, daily evidence, and duration metadata',()=>{
+  const days=['2026-11-02','2026-11-09','2026-11-16'].map(date=>({date,points:Array.from({length:120},(_,i)=>[OPEN+i*60,20+4*(i%2)])}));
+  const result=analyze(days,40,3,true,true,120);
+  assert.equal(result.durationMinutes,120);assert.equal(result.heatmap[0].length,60);
+  assert.equal(result.best[0].days,3);assert.equal(result.best[0].probability,1);
+  assert.equal(analyze(days.slice(0,2),40,3,true,true,120).best[0],null);
+});
+test('lookback shortcuts are inclusive and anchored to today, not last record',()=>{
+  const args=['2026-03-21','2026-12-05','2026-12-08'];
+  assert.deepEqual(dateRangeForPreset(...args,'7'),{from:'2026-12-02',to:'2026-12-08'});
+  assert.deepEqual(dateRangeForPreset(...args,'30'),{from:'2026-11-09',to:'2026-12-08'});
+  assert.deepEqual(dateRangeForPreset(...args,'all'),{from:'2026-03-21',to:'2026-12-05'});
+  assert.throws(()=>dateRangeForPreset(...args,'90'),RangeError);
 });
