@@ -78,6 +78,23 @@ export function windowStats(points, start, threshold, includeSparse = true, dura
   const values = rows.map(p => p[1]), under = values.filter(n => n <= threshold).length;
   return {comfortable: under / rows.length >= 0.9, average: mean(values), p90: quantile(values, 0.9), samples: rows.length, sparse};
 }
+export function coverage(days, from, to, today, nowSeconds, excludeInactive = true) {
+  const first = Date.parse(from), last = Date.parse(to), current = Date.parse(today), step=600;
+  if (![first,last,current,nowSeconds].every(Number.isFinite) || first>last || first>current) return null;
+  const end=Math.min(last,current), full=Math.floor((CLOSE-OPEN)/step);
+  const available=Math.max(0,Math.min(full,Math.floor((nowSeconds-OPEN)/step)));
+  const expected=(Math.floor((end-first)/86400000)+1)*full-(end===current?full-available:0);
+  if (!expected) return null;
+  let covered=0;
+  for (const {date,points} of days) {
+    if (date<from || date>to || date>today) continue;
+    const limit=OPEN+step*(date===today?available:full);
+    const eligible=cleanPoints(points).filter(([time])=>time>=OPEN&&time<CLOSE);
+    const {points:filtered}=filterInactive(eligible,excludeInactive);
+    covered+=new Set(filtered.filter(([time])=>time<limit).map(([time])=>Math.floor((time-OPEN)/step))).size;
+  }
+  return covered/expected;
+}
 export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = true, excludeInactive = true, durationMinutes = 60) {
   const starts = workoutStarts(durationMinutes);
   const buckets = WEEKDAYS.map(() => starts.map(() => []));
@@ -106,7 +123,7 @@ export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = t
   }
   const heatmap = buckets.map((row, w) => row.map((values, i) => ({weekday: w, start: starts[i], days: values.length, probability: values.length >= minimumDays ? values.filter(v => v.comfortable).length / values.length : null, average: mean(values.map(v => v.average)), p90: mean(values.map(v => v.p90)), sparseDays: values.filter(v => v.sparse).length})));
   const best = heatmap.map(row => row.filter(cell => cell.probability !== null).sort((a, b) => b.probability - a.probability || a.p90 - b.p90 || a.average - b.average || a.start - b.start)[0] ?? null);
-  return {heatmap, best, observations, accepted, excluded, flaggedIntervals, starts, durationMinutes, curves: curves.map(bins => [...bins].sort((a, b) => a[0] - b[0]).map(([time, values]) => ({time, value: mean(values), days: values.length})))};
+  return {heatmap, best, observations, accepted, excluded, flaggedIntervals, starts, durationMinutes, curves: curves.map(bins => [...bins].sort((a, b) => a[0] - b[0]).map(([time, values]) => ({time, value: mean(values), days: values.length, p16: values.length>=3?quantile(values,.16):null, p84: values.length>=3?quantile(values,.84):null})))};
 }
 export function segments(points, maxGap = 390) {
   const result = [];

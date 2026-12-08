@@ -133,3 +133,34 @@
   .line-chart .axis-title{font-size:13px}
   .line-chart .snapshot-number{font-size:23px}
 }
+
+/* Reviewed mobile controls and legends */
+.advanced-filters summary{width:max-content;cursor:pointer;color:var(--purple);font-weight:650;margin-bottom:8px}
+.advanced-filters[open] .quality-options{padding:4px 0 3px}
+.mobile-heat-legend,.best-hours-head{display:none}
+.average-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px;margin:8px 0 13px}
+.comfort-legend{display:inline-flex;align-items:center;gap:7px;font-size:.82rem;color:var(--muted)}
+.dash-sample{width:23px;border-top:2px dashed #688a79}
+.best-hour{font:inherit;cursor:pointer;text-align:left}
+.best-hour .best-samples{display:block}
+.best-hour:focus-visible,.heat-mobile-cell:focus-visible{outline:2px solid var(--purple);outline-offset:1px}
+@media(max-width:760px){
+  .desktop-heat-legend{display:none}
+  .mobile-heat-legend{display:flex;margin:8px 0 7px;gap:6px 14px;flex-wrap:wrap}
+  .heat-mobile-best{margin:10px 0 0;color:var(--purple);font-weight:700}
+  .heat-mobile-detail{position:static;min-height:0;padding:6px 0}
+  .heat-mobile-cells{display:grid;grid-template-columns:max-content repeat(6,minmax(0,1fr));gap:4px;align-items:stretch}
+  .heat-grid-heading{display:grid;align-items:center;text-align:center;color:var(--muted);font-size:.72rem;white-space:nowrap}
+  .heat-mobile-cell{position:relative;min-width:0;padding:4px 1px;min-height:43px;border:1px solid transparent;box-shadow:none}
+  .heat-mobile-cell.best-cell{border-color:transparent;box-shadow:none}
+  .heat-mobile-cell[aria-pressed="true"],.heat-mobile-cell.best-cell[aria-pressed="true"]{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}
+  .heat-mobile-cell strong{font-size:.75rem;font-variant-numeric:tabular-nums}
+  .heat-mobile-cell .cell-star{position:absolute;top:0;right:3px;font-size:.62rem;line-height:1}
+  .best-hours-head,.best-hours .best-hour{display:grid;grid-template-columns:minmax(3.2em,1fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;text-align:right}
+  .best-hours-head{margin-top:16px;padding:6px 8px;color:var(--muted);font-size:.72rem}
+  .best-hours-head :first-child,.best-hour .weekday{text-align:left}
+  .best-hours{display:block;margin-top:0}
+  .best-hours .best-hour{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:8px;font-size:.83rem}
+  .best-hours .best-hour[aria-pressed="true"]{background:#f1e9fa}
+  .best-hour .best-rate,.best-hour .best-samples{font-size:.77rem;white-space:nowrap}
+}

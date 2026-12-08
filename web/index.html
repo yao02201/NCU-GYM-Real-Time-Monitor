@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#7956a6">
   <title>I-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261208-settings">
-  <script type="module" src="app.mjs?v=20261208-settings"></script>
+  <link rel="stylesheet" href="styles.css?v=20261208-review">
+  <script type="module" src="app.mjs?v=20261208-review"></script>
 </head>
 <body>
   <a class="skip-link" href="#explore" data-i18n="skip">Skip to charts</a>
@@ -42,25 +42,25 @@
         <label><span data-i18n="workoutTime">Workout time</span><select id="workout-time"><option value="60" data-i18n="oneHour">1 hr</option><option value="120" data-i18n="twoHours">2 hr</option></select></label>
         <fieldset class="preset-field"><legend data-i18n="lookbackTitle">Look back from today</legend><div class="presets" role="group" aria-label="Date range shortcuts" data-i18n-aria="shortcuts"><button type="button" data-range="7" data-i18n="days7">7 days</button><button type="button" data-range="30" data-i18n="days30">30 days</button><button type="button" data-range="all" data-i18n="allData">All data</button></div></fieldset>
       </form>
-      <div class="filter-bottom"><div class="quality-options"><label class="checkbox"><input id="include-sparse" type="checkbox" checked><span data-i18n="includeSparse">Include quality-checked 5-min snapshots</span></label><label class="checkbox"><input id="exclude-inactive" type="checkbox" checked><span data-i18n="excludeInactive">Exclude suspected inactive periods</span></label></div></div>
+      <div class="filter-bottom"><details class="advanced-filters"><summary>More..</summary><div class="quality-options"><label class="checkbox"><input id="include-sparse" type="checkbox" checked><span data-i18n="includeSparse">Include quality-checked 5-min snapshots</span></label><label class="checkbox"><input id="exclude-inactive" type="checkbox" checked><span data-i18n="excludeInactive">Exclude suspected inactive periods</span></label></div></details></div>
       <p id="notice" class="notice" role="status" aria-live="polite" data-i18n="loadingHistory">Loading historical data…</p>
-      <div id="summary" class="summary" aria-live="polite"><div><strong id="stat-days">—</strong><span data-i18n="recordedDays">recorded days</span></div><div><strong id="stat-readings">—</strong><span data-i18n="openingReadings">eligible readings</span></div><div><strong id="stat-windows">—</strong><span data-i18n="checkedHours">quality-checked windows</span></div></div>
+      <div id="summary" class="summary" aria-live="polite"><div><strong id="stat-days">—</strong><span data-i18n="recordedDays">recorded days</span></div><div><strong id="stat-readings">—</strong><span data-i18n="openingReadings">eligible readings</span></div><div><strong id="stat-coverage">—</strong><span data-i18n="dataCoverage">Data coverage</span></div></div>
     </section>
 
     <section class="panel" aria-labelledby="heat-title">
       <div class="panel-heading"><div><h2 id="heat-title" data-i18n="heatTitle">Find your quiet hour</h2><p data-i18n="heatSubtitle">Which workout window is more likely to give you a little space?</p></div><button type="button" class="text-button export" data-chart="heat-chart" data-i18n="saveSVG">Save SVG</button></div>
-      <div class="heat-legend"><span class="legend-item"><span class="legend-missing"></span><span data-i18n="notEnough">Not enough data</span></span><span class="legend-item"><span class="heat-gradient"></span><span data-i18n="heatScale">0–100% comfortable</span></span><span class="legend-item"><span class="star">★</span><span data-i18n="bestHour">Best observed hour</span></span></div>
+      <div class="heat-legend desktop-heat-legend"><span class="legend-item"><span class="legend-missing"></span><span data-i18n="notEnough">Not enough data</span></span><span class="legend-item"><span class="heat-gradient"></span><span data-i18n="heatScale">0–100% comfortable</span></span><span class="legend-item"><span class="star">★</span><span data-i18n="bestHour">Best observed hour</span></span></div>
       <div class="chart-scroll desktop-heatmap"><div id="heat-chart" class="chart heat-chart" aria-label="Comfortable one-hour probability by weekday and start time" data-i18n-aria="heatLabel"></div></div>
-      <div class="mobile-heatmap"><div id="heat-weekdays" class="heat-weekdays" role="group" data-i18n-aria="mobileWeekday" aria-label="Heatmap weekday"></div><p id="heat-mobile-detail" class="chart-note mobile-heat-detail" role="status" data-i18n="mobileHeatHint">Choose a weekday, then tap a start time for details.</p><div id="heat-mobile-cells" class="heat-mobile-cells"></div></div>
+      <div class="mobile-heatmap"><div id="heat-weekdays" class="heat-weekdays" role="group" data-i18n-aria="mobileWeekday" aria-label="Heatmap weekday"></div><p id="heat-mobile-detail" class="chart-note mobile-heat-detail" role="status" data-i18n="mobileHeatHint">Choose a weekday, then tap a start time for details.</p><p id="heat-mobile-best" class="heat-mobile-best" hidden></p><div class="heat-legend mobile-heat-legend"><span class="legend-item"><span class="legend-missing"></span><span data-i18n="notEnough">Not enough data</span></span><span class="legend-item"><span class="heat-gradient"></span><span data-i18n="heatScale">0–100% comfortable</span></span><span class="legend-item"><span class="star">★</span><span data-i18n="bestHour">Best observed hour</span></span></div><div id="heat-mobile-cells" class="heat-mobile-cells"></div></div>
       <p id="heat-detail" class="chart-note" aria-live="polite" data-i18n="heatHint">Hover, focus, or tap a cell for its sample size. Historical frequencies, not predictions.</p>
-      <div id="best-hours" class="best-hours" aria-label="Best observed hour per weekday" data-i18n-aria="bestHoursLabel"></div>
+      <div class="best-hours-head" aria-hidden="true"><span data-i18n="weekdayColumn"></span><span data-i18n="bestStartColumn"></span><span data-i18n="comfortColumn"></span><span data-i18n="samplesColumn"></span></div><div id="best-hours" class="best-hours" aria-label="Best observed hour per weekday" data-i18n-aria="bestHoursLabel"></div>
       <details class="method"><summary data-i18n="methodTitle">How is a comfortable hour calculated?</summary><p id="comfort-rule" data-i18n="comfortRule">At least 90% of readings in a 60-minute window must be at or below your crowd limit.</p><p data-i18n="samplingMethod"></p><p data-i18n="grayMethod"></p><p data-i18n="inactiveMethod"></p></details>
     </section>
 
     <section class="panel" aria-labelledby="average-title">
       <div class="panel-heading"><div><h2 id="average-title" data-i18n="averageTitle">Average people by weekday</h2><p data-i18n="averageSubtitle">10-minute bins. Each recorded day has equal weight.</p></div><button type="button" class="text-button export" data-chart="average-chart" data-i18n="saveSVG">Save SVG</button></div>
       <div id="weekday-legend" class="weekday-legend" role="group" aria-label="Toggle weekdays" data-i18n-aria="toggleWeekdays"></div>
-      <div id="average-chart" class="chart line-chart"></div>
+      <div class="average-controls"><label class="checkbox"><input id="uncertainty" type="checkbox"><span data-i18n="uncertainty">Uncertainty (P16–P84)</span></label><span id="average-comfort-legend" class="comfort-legend"><span class="dash-sample" aria-hidden="true"></span><span id="average-comfort-label"></span></span></div><div id="average-chart" class="chart line-chart"></div>
       <p class="chart-note" data-i18n="averageNote">Tap a weekday to show or hide its line. Missing periods stay blank.</p>
     </section>
 
@@ -72,15 +72,14 @@
           <div class="calendar-weekdays" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
           <div id="calendar" class="calendar" role="group" aria-label="Choose a recorded date" data-i18n-aria="chooseDate"></div>
           <p class="calendar-key"><span aria-hidden="true"></span><span data-i18n="calendarKey">Recorded day · gray dates have no records</span></p>
-          <p class="meta" data-i18n="calendarIndependent">Calendar selection is independent of the statistics date range.</p>
         </div>
         <div class="daily-main"><h3 id="selected-date" data-i18n="chooseDay">Choose a day</h3><div id="day-stats" class="day-stats"></div><div id="daily-chart" class="chart line-chart"></div><p id="day-reading" class="day-reading" role="status" hidden></p><p id="day-detail" class="chart-note" role="status"></p></div>
       </div>
     </section>
 
-    <section class="panel forecast-panel" aria-labelledby="forecast-title"><div><span class="forecast-badge" data-i18n="inDevelopment">In development</span><h2 id="forecast-title" data-i18n="forecastTitle">Gym crowd forecasting</h2><p data-i18n="forecastTeaser">A little foresight for your next workout. Stay tuned—forecasts are not available yet.</p></div></section>
+    <section class="panel forecast-panel" aria-labelledby="forecast-title"><div><span class="forecast-badge" data-i18n="inDevelopment">In development</span><h2 id="forecast-title" data-i18n="forecastTitle">Gym crowd forecasting</h2><p data-i18n="forecastTeaser">Predict gym occupancy over the next hour and see hourly forecasts for the next seven days.</p></div></section>
 
-    <footer><div><a class="footer-brand" href="./">I-GYM</a><p data-i18n="footerSlogan">Less waiting. More lifting.</p></div><div><p><span data-i18n="independent">Independent student project · Real-time occupancy data from</span> <a href="https://pe.ncu.edu.tw/about/66.html" data-i18n="sourceName">NCU PE Office</a></p><p data-i18n="scheduleNote">Archive updates target every 5 min during 09:00–20:50. GitHub scheduling may be delayed or skipped.</p><p id="build-time"></p></div></footer>
+    <footer><div><a class="footer-brand" href="./">I-GYM</a><p data-i18n="footerSlogan">Less waiting. More lifting.</p></div><div><p><span data-i18n="independent">Independent student project · Real-time occupancy data from</span> <a href="https://pe.ncu.edu.tw/about/66.html" data-i18n="sourceName">NCU PE Office</a></p><p id="footer-contribute"></p><p id="build-time"></p></div></footer>
   </main>
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
   <noscript><p class="notice" data-i18n="noscript">Enable JavaScript to explore the charts. CSV records are also available on GitHub.</p></noscript>
