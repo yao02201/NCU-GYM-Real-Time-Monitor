@@ -1,11 +1,11 @@
-import {OPEN, CLOSE, WEEKDAYS, weekday, clock, mean, cleanPoints, analyze, segments, parseCountCSV, filterInactive, dateRangeForPreset} from './analysis.mjs';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs';
+import {OPEN, CLOSE, WEEKDAYS, weekday, clock, mean, cleanPoints, analyze, segments, parseCountCSV, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261208-settings';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261208-settings';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#7956a6', '#c7517e', '#ac7e21', '#307765', '#477daf', '#aa78bc', '#cb754e'];
 const MINIMUM_SAMPLE_DAYS = 3;
 const cache = new Map(), visible = new Set(WEEKDAYS.map((_, i) => i));
-let manifest, result, selectedDay, selectedRows = [], currentDays = [], rangeToken = 0, dayToken = 0, liveBusy = false, lastLive, activeHeatWeekday = 0;
+let manifest, result, selectedDay, dayState, selectedRows = [], currentDays = [], rangeToken = 0, dayToken = 0, liveBusy = false, lastLive, activeHeatWeekday = 0;
 const formatNumber = value => new Intl.NumberFormat(locale()).format(value);
 const dateLabel = date => new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {timeZone:'UTC', weekday:'long', year:'numeric', month:'short', day:'numeric'});
 const formatStamp = stamp => new Date(stamp).toLocaleString(language==='zh'?'zh-TW':'en-GB',{timeZone:'Asia/Taipei',hour12:false});
@@ -32,6 +32,24 @@ function makeSVG(container, width, height, title) {
   return svg;
 }
 function emptyChart(id, message) {$(id).replaceChildren(text('div', message, 'empty-chart'));}
+function snapshotChart(container, [second, count], threshold) {
+  const width = container.clientWidth || 280, height = 126, left = 16, right = width-16;
+  const max = Math.max(40, Math.ceil(Math.max(count, threshold)/10)*10 + 10);
+  const x = value => left + (right-left)*value/max;
+  const color = count > threshold ? '#a74d77' : '#397262';
+  const svg = makeSVG(container, width, height, t('snapshotValue',{count:formatNumber(count),time:clock(second)}));
+  svg.classList.add('snapshot-chart');
+  svg.append(svgNode('rect',{width,height,rx:15,fill:'#f8f4fb'}));
+  svg.append(svgNode('text',{x:left,y:30,class:'snapshot-number'},t('peopleValue',{count:formatNumber(count)})));
+  svg.append(svgNode('text',{x:right,y:29,'text-anchor':'end'},clock(second)));
+  svg.append(svgNode('text',{x:left,y:54},t('singleReading')));
+  svg.append(svgNode('line',{x1:left,x2:right,y1:81,y2:81,stroke:'#e6ddec','stroke-width':8,'stroke-linecap':'round'}));
+  if(count) svg.append(svgNode('line',{x1:left,x2:x(count),y1:81,y2:81,stroke:color,'stroke-width':8,'stroke-linecap':'round'}));
+  svg.append(svgNode('line',{x1:x(threshold),x2:x(threshold),y1:72,y2:90,stroke:'#2d6253','stroke-width':2}));
+  svg.append(svgNode('circle',{cx:x(count),cy:81,r:5,fill:color,stroke:'#fff','stroke-width':1.5}));
+  const labelX = x(threshold);
+  svg.append(svgNode('text',{x:Math.min(right-49,Math.max(left+49,labelX)), y:109,'text-anchor':'middle',class:'comfort-label'},t('comfortLine',{limit:threshold})));
+}
 function tip(target, value) {
   target.append(svgNode('title', {}, value));
   const show = event => {
@@ -49,8 +67,8 @@ function lineChart(id, series, title, area = false, bands = []) {
   const container = $(id), threshold = Number($('threshold').value);
   const rows = series.flatMap(s => s.points);
   if (!rows.length && !bands.length) {emptyChart(id, t('noReadings')); return;}
-  const width = Math.max(260, container.clientWidth), height = 300;
-  const pad = {left:46, right:25, top:32, bottom:46};
+  const width = container.clientWidth || 280, compact = width < 440, height = compact ? 232 : 300;
+  const pad = {left:compact?34:46, right:compact?12:25, top:32, bottom:35};
   const yMax = Math.max(40, Math.ceil(Math.max(threshold, ...rows.map(p => p[1])) / 10) * 10 + 10);
   const x = t => pad.left + (t - OPEN) / (CLOSE - OPEN) * (width - pad.left - pad.right);
   const y = n => height - pad.bottom - n / yMax * (height - pad.top - pad.bottom);
@@ -65,26 +83,48 @@ function lineChart(id, series, title, area = false, bands = []) {
     svg.append(svgNode('line', {x1:pad.left, x2:width-pad.right, y1:y(tick), y2:y(tick), class:'axis-grid'}));
     svg.append(svgNode('text', {x:pad.left-9, y:y(tick)+5, 'text-anchor':'end'}, tick));
   }
-  const every = width < 600 ? 7200 : 3600;
-  const ticks = [];
-  for (let tick = OPEN; tick < CLOSE; tick += every) if (x(CLOSE)-x(tick)>70) ticks.push(tick);
+  const labelWidth = compact ? 34 : 42, every = width < 325 ? 10800 : width < 650 ? 7200 : 3600;
+  const ticks = [OPEN];
+  let lastRight = x(OPEN) + labelWidth;
+  for (let tick = OPEN + every; tick < CLOSE; tick += every) {
+    const center = x(tick);
+    if (center-labelWidth/2 < lastRight+7 || center+labelWidth/2 > x(CLOSE)-labelWidth-7) continue;
+    ticks.push(tick); lastRight = center+labelWidth/2;
+  }
   ticks.push(CLOSE);
-  for (const tick of ticks) svg.append(svgNode('text', {x:x(tick), y:height-20, 'text-anchor':tick===CLOSE?'end':'middle'}, clock(tick)));
+  for (const tick of ticks) svg.append(svgNode('text',{x:x(tick),y:height-10,class:'time-tick','text-anchor':tick===OPEN?'start':tick===CLOSE?'end':'middle'},clock(tick)));
   svg.append(svgNode('line', {x1:pad.left,x2:width-pad.right,y1:y(threshold),y2:y(threshold),stroke:'#688a79','stroke-dasharray':'5 4','stroke-width':1.4}));
-  svg.append(svgNode('text', {x:width-pad.right,y:Math.max(pad.top+12,y(threshold)-7),'text-anchor':'end',fill:'#477763'}, t('comfortLine',{limit:threshold})));
+  svg.append(svgNode('text', {x:width-pad.right,y:compact?16:Math.max(pad.top+12,y(threshold)-7),'text-anchor':'end',class:'comfort-label'}, t('comfortLine',{limit:threshold})));
   for (const item of series) {
     for (const chunk of segments(item.points, item.maxGap ?? 390)) {
       const path = chunk.map((p,i) => `${i?'L':'M'}${x(p[0]).toFixed(2)},${y(p[1]).toFixed(2)}`).join(' ');
       if (area && chunk.length > 1) svg.append(svgNode('path', {d:`${path} L${x(chunk.at(-1)[0])},${y(0)} L${x(chunk[0][0])},${y(0)} Z`,fill:item.color,opacity:.11}));
       svg.append(svgNode('path', {d:path,fill:'none',stroke:item.color,'stroke-width':2.2,'stroke-linejoin':'round','stroke-linecap':'round'}));
-      if (chunk.length===1) svg.append(svgNode('circle', {cx:x(chunk[0][0]),cy:y(chunk[0][1]),r:2.5,fill:item.color}));
+      if (chunk.length===1) svg.append(svgNode('circle', {cx:x(chunk[0][0]),cy:y(chunk[0][1]),r:compact?4:3,fill:item.color}));
       chunk.forEach(point => {
         const hit = svgNode('circle', {cx:x(point[0]),cy:y(point[1]),r:5,class:'hit-point',style:`--series:${item.color}`});
-        tip(hit, `${item.label} · ${clock(point[0])}\n${point[1].toFixed(area?0:1)} ${t('people')}${point[2] ? ` · ${t('sampleDays',{days:point[2]})}` : ''}`);
+        if (compact && area) hit.setAttribute('pointer-events','none');
+        else tip(hit, `${item.label} · ${clock(point[0])}\n${point[1].toFixed(area?0:1)} ${t('people')}${point[2] ? ` · ${t('sampleDays',{days:point[2]})}` : ''}`);
         svg.append(hit);
       });
     }
   }
+  if (area && rows.length > 1) {
+    const readout = $('day-reading'), guide=svgNode('line',{class:'reading-guide',y1:pad.top,y2:height-pad.bottom,'pointer-events':'none'});
+    const marker=svgNode('circle',{r:5,fill:series[0].color,stroke:'#fff','stroke-width':2,'pointer-events':'none'});
+    svg.addEventListener('click', event=>{
+      const rect=svg.getBoundingClientRect(), localX=(event.clientX-rect.left)*width/rect.width;
+      if(localX < pad.left-8 || localX > width-pad.right+8)return;
+      const nearest=rows.reduce((best, point)=>Math.abs(x(point[0])-localX)<Math.abs(x(best[0])-localX)?point:best);
+      // Do not imply that an unrecorded time has a value.
+      if(Math.abs(x(nearest[0])-localX)>22){guide.remove();marker.remove();readout.textContent=t('noReadingHere');return;}
+      guide.setAttribute('x1',x(nearest[0]));guide.setAttribute('x2',x(nearest[0]));
+      marker.setAttribute('cx',x(nearest[0]));marker.setAttribute('cy',y(nearest[1]));
+      svg.append(guide,marker);
+      readout.textContent=t('snapshotValue',{time:clock(nearest[0]),count:formatNumber(nearest[1])});
+    });
+  }
+
 }
 function renderAverage() {
   if (!result) return;
@@ -207,24 +247,34 @@ function renderCalendar() {
   $('next-month').disabled=month>=manifest.days.at(-1).date.slice(0,7);
 }
 async function selectDay(date) {
-  const token=++dayToken;selectedDay=date;renderCalendar();
-  $('selected-date').textContent=dateLabel(date);$('day-detail').textContent=t('dayLoading');$('day-stats').replaceChildren();
+  const token=++dayToken;selectedDay=date;selectedRows=[];dayState='pending';renderCalendar();
+  $('selected-date').textContent=dateLabel(date);$('day-detail').textContent=t('dayLoading');$('day-stats').replaceChildren();$('day-reading').hidden=true;
   emptyChart('daily-chart',t('loading'));
   try {
     const day=await getDay(date);if(token!==dayToken)return;
-    selectedRows=day.points.filter(([t])=>t>=OPEN&&t<CLOSE);renderDailyChart();
-  } catch(error) {if(token===dayToken){selectedRows=[];emptyChart('daily-chart',t('dayError'));$('day-detail').textContent=t('dayError');}}
+    selectedRows=day.points.filter(([t])=>t>=OPEN&&t<CLOSE);dayState='ready';renderDailyChart();
+  } catch(error) {if(token===dayToken){selectedRows=[];dayState='error';emptyChart('daily-chart',t('dayError'));$('day-detail').textContent=t('dayError');}}
 }
 function renderDailyChart() {
   if(!selectedDay)return;
   $('selected-date').textContent=dateLabel(selectedDay);
+  if (dayState!=='ready') {
+    emptyChart('daily-chart',t(dayState==='error'?'dayError':'loading'));
+    $('day-detail').textContent=t(dayState==='error'?'dayError':'dayLoading');
+    return;
+  }
   const filtered=filterInactive(selectedRows,$('exclude-inactive').checked), points=filtered.points;
   const bands=$('exclude-inactive').checked?filtered.intervals:[];
-  lineChart('daily-chart',[{label:selectedDay,color:'#b75d8a',points}],t('dailyChartTitle',{date:selectedDay}),true,bands);
+  const single = points.length===1 && bands.length===0, readout=$('day-reading'), chart=$('daily-chart');
+  readout.hidden=points.length<2;
+  readout.textContent=readout.hidden?'':t('dailyTapHint');
+  $('day-stats').hidden=single;
+  if(single)snapshotChart(chart,points[0],Number($('threshold').value));
+  else lineChart('daily-chart',[{label:selectedDay,color:'#b75d8a',points}],t('dailyChartTitle',{date:selectedDay}),true,bands);
   const values=points.map(p=>p[1]);
-  const makeStat=(label,val)=>{const span=text('span','');span.append(text('strong',val),document.createTextNode(label));return span;};
-  $('day-stats').replaceChildren(makeStat(t('avg'),values.length?mean(values).toFixed(1):'—'),makeStat(t('peak'),values.length?Math.max(...values):'—'),makeStat(t('readings'),formatNumber(values.length)));
-  $('day-detail').textContent=selectedRows.length?t('dayCoverage',{from:clock(selectedRows[0][0]),to:clock(selectedRows.at(-1)[0])}):t('noOpening');
+  const makeStat=(label,val)=>{const span=text('span','');span.append(text('strong',val),text('span',label,'day-stat-label'));return span;};
+  $('day-stats').replaceChildren(...(single?[]:[makeStat(t('avg'),values.length?mean(values).toFixed(1):'—'),makeStat(t('peak'),values.length?Math.max(...values):'—'),makeStat(t('readings'),formatNumber(values.length))]));
+  $('day-detail').textContent=single?t('singleNoTrend'):selectedRows.length?t('dayCoverage',{from:clock(selectedRows[0][0]),to:clock(selectedRows.at(-1)[0])}):t('noOpening');
   if(filtered.excluded)$('day-detail').textContent+=` ${t('excludedSummary',{count:formatNumber(filtered.excluded)})} ${t('rawRetained')}`;
 }
 function moveMonth(direction) {
@@ -328,7 +378,7 @@ async function start() {
   } catch(error) {$('notice').textContent=t('archiveError');$('notice').classList.add('error');$('archive-span').textContent=t('archiveUnavailable');$('live-message').textContent=t('noCurrent');}
 }
 $('filters').addEventListener('submit',event=>{event.preventDefault();updateRange();});
-$('filters').addEventListener('change',()=>{document.querySelectorAll('[data-range]').forEach(b=>b.classList.remove('active'));updateRange();});
+$('filters').addEventListener('change',event=>{if(['date-from','date-to'].includes(event.target.id))document.querySelectorAll('[data-range]').forEach(b=>b.classList.remove('active'));updateRange();});
 $('include-sparse').addEventListener('change',updateRange);
 $('exclude-inactive').addEventListener('change',updateRange);
 document.querySelectorAll('[data-language]').forEach(button=>button.addEventListener('click',()=>applyLanguage(button.dataset.language)));
@@ -336,7 +386,7 @@ document.querySelectorAll('[data-range]').forEach(button=>button.addEventListene
 $('previous-month').addEventListener('click',()=>moveMonth(-1));$('next-month').addEventListener('click',()=>moveMonth(1));$('calendar-month').addEventListener('change',renderCalendar);
 $('refresh-live').addEventListener('click',refreshLive);
 $('download-range').addEventListener('click',()=>{const rows=['timestamp,count'];for(const day of currentDays)for(const [second,count] of day.points)rows.push(`${day.date} ${clock(second)}:${String(second%60).padStart(2,'0')},${count}`);download(`i-gym_${$('date-from').value}_${$('date-to').value}.csv`,rows.join('\r\n'),'text/csv;charset=utf-8');});
-document.querySelectorAll('.export').forEach(button=>button.addEventListener('click',()=>{const source=$(button.dataset.chart).querySelector('svg');if(!source)return;const svg=source.cloneNode(true),style=svgNode('style',{},'text{font-family:Arial,sans-serif;fill:#706676;font-size:14px}.axis-grid{stroke:#eee9f2}.axis-line{stroke:#d9d0e1}.hit-point{display:none}');svg.prepend(style);download(`i-gym_${button.dataset.chart}_${selectedDay??'archive'}.svg`,new XMLSerializer().serializeToString(svg),'image/svg+xml;charset=utf-8');}));
-let resizeTimer;new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{hideTip();renderHeatmap();renderAverage();renderDailyChart();},200);}).observe($('explore'));
+document.querySelectorAll('.export').forEach(button=>button.addEventListener('click',()=>{const source=$(button.dataset.chart).querySelector('svg');if(!source)return;const svg=source.cloneNode(true),style=svgNode('style',{},'text{font-family:Arial,sans-serif;fill:#706676;font-size:14px}.axis-grid{stroke:#eee9f2}.axis-line{stroke:#d9d0e1}.hit-point,.reading-guide{display:none}.time-tick{font-size:12px}.comfort-label{fill:#2d6253}.snapshot-number{font-weight:bold;font-size:23px;fill:#32283b}');svg.prepend(style);download(`i-gym_${button.dataset.chart}_${selectedDay??'archive'}.svg`,new XMLSerializer().serializeToString(svg),'image/svg+xml;charset=utf-8');}));
+let resizeTimer, previousWidth;new ResizeObserver(([entry])=>{const width=Math.round(entry.contentRect.width);if(width===previousWidth)return;previousWidth=width;clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{hideTip();renderHeatmap();renderAverage();renderDailyChart();},150);}).observe($('explore'));
 let initialLanguage='en';try{initialLanguage=localStorage.getItem('i-gym-language')??'en';}catch{}
 applyLanguage(initialLanguage,false);start();

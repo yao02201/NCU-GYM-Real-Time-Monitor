@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#7956a6">
   <title>I-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
-  <script type="module" src="app.mjs"></script>
+  <link rel="stylesheet" href="styles.css?v=20261208-settings">
+  <script type="module" src="app.mjs?v=20261208-settings"></script>
 </head>
 <body>
   <a class="skip-link" href="#explore" data-i18n="skip">Skip to charts</a>
@@ -74,7 +74,7 @@
           <p class="calendar-key"><span aria-hidden="true"></span><span data-i18n="calendarKey">Recorded day · gray dates have no records</span></p>
           <p class="meta" data-i18n="calendarIndependent">Calendar selection is independent of the statistics date range.</p>
         </div>
-        <div class="daily-main"><h3 id="selected-date" data-i18n="chooseDay">Choose a day</h3><div id="day-stats" class="day-stats"></div><div id="daily-chart" class="chart line-chart"></div><p id="day-detail" class="chart-note" role="status"></p></div>
+        <div class="daily-main"><h3 id="selected-date" data-i18n="chooseDay">Choose a day</h3><div id="day-stats" class="day-stats"></div><div id="daily-chart" class="chart line-chart"></div><p id="day-reading" class="day-reading" role="status" hidden></p><p id="day-detail" class="chart-note" role="status"></p></div>
       </div>
     </section>
 
