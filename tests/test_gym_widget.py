@@ -135,6 +135,23 @@ class GymWidgetTests(unittest.TestCase):
         self.assertFalse(normal["chart"])
         self.assertTrue(expanded["chart"])
 
+    def test_gif_toggle_preserves_count_and_refreshes_the_layout(self):
+        with patch.dict(gym.state, {"show_gif": True, "count": 24}), patch.object(gym, "save_theme_preference") as save, patch.object(gym, "draw_gif_toggle"), patch.object(gym, "update_responsive_layout") as layout:
+            gym.toggle_gif_visibility()
+            self.assertFalse(gym.state["show_gif"])
+            self.assertEqual(gym.state["count"], 24)
+            gym.toggle_gif_visibility()
+            self.assertTrue(gym.state["show_gif"])
+            self.assertEqual(layout.call_count, 2)
+            self.assertEqual(save.call_count, 2)
+
+    def test_hidden_gif_does_not_advance_animation(self):
+        with patch.dict(gym.state, {"show_gif": False, "gif_index": 3}), patch.object(gym, "root", Mock(), create=True), patch.object(gym, "gif_label", Mock(), create=True):
+            gym.animate_gif()
+            self.assertEqual(gym.state["gif_index"], 3)
+            gym.gif_label.config.assert_not_called()
+            gym.root.after.assert_called_once_with(100, gym.animate_gif)
+
     def test_native_window_move_preserves_negative_monitor_coordinates(self):
         window = FakeTkWindow()
         moved = []

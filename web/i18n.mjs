@@ -1,5 +1,6 @@
 export const messages = {
   en: {
+    bestTime:'BEST time', expectedPeople:'Expected people', bestStatsMethod:'Expected people is the historical mean of each sample day’s full workout-window average. σ is the sample standard deviation of those daily averages; n is the number of sample days. With n = 1, σ is unavailable. These are historical statistics, not a forecast.',
     pageTitle:'I-GYM · Real Time Monitor', skip:'Skip to charts', home:'I-GYM home', nav:'Main navigation', dailyNav:'Daily archive', languageLabel:'Language',
     archiveLoading:'Loading your crowd archive…', liveTitle:'Gym right now', checking:'Checking', people:'people', connecting:'Connecting to the official source.', taipeiTimes:'All times · Asia/Taipei', refreshCount:'Refresh count',
     exploreTitle:'Statistical period settings', downloadCSV:'Download CSV', statisticalPeriod:'Statistical period', from:'From', to:'To', comfortLimit:'Comfort limit', workoutTime:'Workout time', oneHour:'1 hr', twoHours:'2 hr', lookbackTitle:'Look back from today', shortcuts:'Date range shortcuts', days7:'7 days', days30:'30 days', allData:'All data',
@@ -21,6 +22,7 @@ export const messages = {
     forecastTitle:'Gym crowd forecasting', inDevelopment:'In development', forecastTeaser:'Predict gym occupancy over the next hour and see hourly forecasts for the next seven days.',
   },
   zh: {
+    bestTime:'最佳時段', expectedPeople:'預期人數', bestStatsMethod:'預期人數是各樣本日完整健身視窗平均人數的歷史平均值。σ 為這些每日平均值的樣本標準差，n 為樣本天數；只有一天時無法估計 σ。這些是歷史統計，不是預測。',
     pageTitle:'I-GYM · 中央健身房即時人數', skip:'跳至統計圖表', home:'I-GYM 首頁', nav:'主要導覽', dailyNav:'單日紀錄', languageLabel:'語言',
     archiveLoading:'正在載入人數紀錄…', liveTitle:'健身房現在幾人', checking:'查詢中', people:'人', connecting:'正在連接官方人數來源。', taipeiTimes:'所有時間 · 台北時間', refreshCount:'重新整理人數',
     exploreTitle:'統計期間設定', downloadCSV:'下載 CSV', statisticalPeriod:'統計期間', from:'從', to:'至', comfortLimit:'舒適人數門檻', workoutTime:'健身時長', oneHour:'1 小時', twoHours:'2 小時', lookbackTitle:'從今天往回看', shortcuts:'日期區間快捷鍵', days7:'近 7 天', days30:'近 30 天', allData:'全部資料',

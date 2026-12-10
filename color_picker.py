@@ -14,6 +14,11 @@ def _clamp(value):
     return max(0.0, min(1.0, value))
 
 
+def parse_color_input(value):
+    value = value.strip()
+    return normalize_color(value if value.startswith("#") else "#" + value)
+
+
 @dataclass
 class ColorSelection:
     hue: float
@@ -39,12 +44,12 @@ class ColorSelection:
         self.saturation = _clamp(float(percent) / 100)
 
 
-def color_field(width, height, saturation):
-    """Render the actual selectable colors, including gray/white/black."""
+def color_field(width, height):
+    """Keep the hue/value reference field fixed at full saturation."""
 
     hue = Image.new("L", (width, height))
     hue.putdata([round(255 * x / max(1, width - 1)) for x in range(width)] * height)
-    sat = Image.new("L", (width, height), round(255 * _clamp(saturation)))
+    sat = Image.new("L", (width, height), 255)
     value = Image.new("L", (width, height))
     value.putdata([
         round(255 * (1 - y / max(1, height - 1)))
@@ -90,9 +95,19 @@ class ColorPicker(simpledialog.Dialog):
             highlightthickness=0, bd=0, sliderlength=20, width=12,
         )
         self.scale.set(self.selection.saturation * 100)
+        self.scale_value = self.scale.get()
         self.scale.pack(fill="x", pady=(2, 10))
-        self.preview = tk.Label(master, font=("Consolas", 12), pady=9)
+        self.preview = tk.Frame(master, padx=10, pady=9)
         self.preview.pack(fill="x")
+        self.hex_value = tk.StringVar(master=self, value=self.selection.color)
+        self.hex_entry = tk.Entry(
+            self.preview, textvariable=self.hex_value, justify="center",
+            font=("Consolas", 12), bd=0, highlightthickness=0,
+        )
+        self.hex_entry.pack(fill="x")
+        self.hex_entry.bind("<KeyRelease>", self.edit_hex)
+        self.hint = tk.Label(master, text="RGB HEX · #RRGGBB", font=("Segoe UI", 9), bg=theme["card"], fg=theme["muted"])
+        self.hint.pack(anchor="w", pady=(5, 0))
         self.scale.configure(command=self.saturate)
         self.refresh(redraw_field=True)
         return self.canvas
@@ -130,12 +145,26 @@ class ColorPicker(simpledialog.Dialog):
         return "break"
 
     def saturate(self, percent):
+        if float(percent) == self.scale_value:
+            return
+        self.scale_value = float(percent)
         self.selection.set_saturation(percent)
-        self.refresh(redraw_field=True)
+        self.refresh()
 
-    def refresh(self, redraw_field=False):
+    def edit_hex(self, event=None):
+        try:
+            color = parse_color_input(self.hex_value.get())
+        except ValueError:
+            return
+        self.selection = ColorSelection.from_hex(color)
+        # Updating the slider must not quantize the exact typed RGB value.
+        self.scale_value = round(self.selection.saturation * 100)
+        self.scale.set(self.scale_value)
+        self.refresh(update_entry=False)
+
+    def refresh(self, redraw_field=False, update_entry=True):
         if redraw_field:
-            self.photo = ImageTk.PhotoImage(color_field(self.WIDTH, self.HEIGHT, self.selection.saturation), master=self.canvas)
+            self.photo = ImageTk.PhotoImage(color_field(self.WIDTH, self.HEIGHT), master=self.canvas)
             self.canvas.delete("field")
             self.canvas.create_image(0, 0, image=self.photo, anchor="nw", tags="field")
         self.canvas.delete("cursor")
@@ -144,8 +173,23 @@ class ColorPicker(simpledialog.Dialog):
         for radius, color in ((6, "#202020"), (5, "#FFFFFF")):
             self.canvas.create_oval(x - radius, y - radius, x + radius, y + radius, outline=color, width=1, tags="cursor")
         color = self.selection.color
-        self.preview.configure(text=color, bg=color, fg=readable(color, "#302638"))
+        ink = readable(color, "#302638")
+        self.preview.configure(bg=color)
+        self.hex_entry.configure(bg=color, fg=ink, insertbackground=ink)
+        if update_entry:
+            self.hex_value.set(color)
+        self.hint.configure(text="RGB HEX · #RRGGBB", fg=self.theme["muted"])
         self.percent.configure(text=f"{round(self.selection.saturation * 100)}%")
+
+    def validate(self):
+        try:
+            self.selection = ColorSelection.from_hex(parse_color_input(self.hex_value.get()))
+        except ValueError:
+            self.hint.configure(text="Enter 6 hex digits, e.g. #DCE7FA", fg=self.theme["text"])
+            self.initial_focus = self.hex_entry
+            self.hex_entry.selection_range(0, "end")
+            return False
+        return True
 
     def apply(self):
         self.result = self.selection.color

@@ -1,8 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OPEN,CLOSE,STARTS,weekday,clock,cleanPoints,windowStats,analyze,segments,parseCountCSV,stagnantIntervals,filterInactive,workoutStarts,dateRangeForPreset} from '../web/analysis.mjs';
+import {sampleDeviation,hasDailyData,OPEN,CLOSE,STARTS,weekday,clock,cleanPoints,windowStats,analyze,segments,parseCountCSV,stagnantIntervals,filterInactive,workoutStarts,dateRangeForPreset} from '../web/analysis.mjs';
 
 const dense = (count=30) => Array.from({length:60},(_,i)=>[OPEN+i*60,count]);
+test('best-window expected occupancy and sigma use daily averages with n days',()=>{
+  const days=['2026-11-02','2026-11-09','2026-11-16'].map((date,i)=>({date,points:dense(20+i*10)}));
+  const best=analyze(days,40,1).best[0];
+  assert.equal(best.average,30);assert.equal(best.deviation,10);assert.equal(best.days,3);
+  assert.equal(analyze(days.slice(0,1),40,1).best[0].deviation,null);
+  assert.equal(sampleDeviation([]),null);
+});
+test('single-reading dates are unavailable even when another reading is outside opening hours',()=>{
+  assert.equal(hasDailyData({date:'2026-12-06',samples:1,opening_samples:1}),false);
+  assert.equal(hasDailyData({date:'2026-12-06',samples:2,opening_samples:1}),false);
+  assert.equal(hasDailyData({date:'2026-12-06',samples:2,opening_samples:2}),true);
+  assert.equal(hasDailyData({date:'2026-12-06',samples:20}),false);
+  assert.equal(hasDailyData({date:'invalid',opening_samples:20}),false);
+});
 test('Taipei calendar and last full opening-hour window',()=>{
   assert.equal(weekday('2026-12-01'),1);assert.equal(clock(CLOSE),'20:50');
   assert.equal(STARTS.at(-1)+3600,CLOSE);

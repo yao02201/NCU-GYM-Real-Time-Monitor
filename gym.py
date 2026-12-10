@@ -177,6 +177,7 @@ state = {
     "drag_x": 0,
     "drag_y": 0,
     "gif_sets": {},
+    "show_gif": True,
     "fg": "#111827",
     "bg_card": "#ffffff",
     "last_logged_at": None,
@@ -537,6 +538,9 @@ def set_gif_key(key):
 
 
 def animate_gif():
+    if not state["show_gif"]:
+        root.after(100, animate_gif)
+        return
     frames, delays = state["gif_sets"].get(state["gif_key"], ([], []))
 
     if not frames:
@@ -588,6 +592,8 @@ def theme_preference_path():
 def load_theme_preference():
     try:
         data = json.loads(theme_preference_path().read_text(encoding="utf-8"))
+        show_gif = data.get("show_gif", True)
+        state["show_gif"] = show_gif if isinstance(show_gif, bool) else True
         try:
             state["custom_color"] = normalize_color(data.get("custom_color", DEFAULT_CUSTOM_COLOR))
         except ValueError:
@@ -608,7 +614,7 @@ def save_theme_preference(theme_key):
         path.parent.mkdir(parents=True, exist_ok=True)
         temporary = path.with_suffix(".tmp")
         temporary.write_text(
-            json.dumps({"theme": theme_key, "custom_color": state.get("custom_color", DEFAULT_CUSTOM_COLOR)}, ensure_ascii=False),
+            json.dumps({"theme": theme_key, "custom_color": state.get("custom_color", DEFAULT_CUSTOM_COLOR), "show_gif": state["show_gif"]}, ensure_ascii=False),
             encoding="utf-8",
         )
         temporary.replace(path)
@@ -830,6 +836,28 @@ def draw_theme_picker():
     theme_picker_canvas.create_line(20, 9, 23, 12, 26, 9, fill=theme["muted"], width=1.5)
 
 
+def draw_gif_toggle():
+    if "gif_toggle_canvas" not in globals():
+        return
+    theme = state.get("theme") or get_theme(state.get("count"))
+    canvas = gif_toggle_canvas
+    canvas.delete("all")
+    canvas.config(bg=theme["card"])
+    canvas.create_text(10, 11, text="GIF", fill=theme["muted"], font=("Segoe UI", 8))
+    track = theme["series"] if state["show_gif"] else theme["line"]
+    canvas.create_line(28, 11, 35, 11, fill=track, width=9, capstyle="round")
+    x = 35 if state["show_gif"] else 28
+    canvas.create_oval(x-3, 8, x+3, 14, fill=readable(track, "#FFFFFF", 3), outline="")
+
+
+def toggle_gif_visibility(event=None):
+    state["show_gif"] = not state["show_gif"]
+    save_theme_preference(state["theme_key"])
+    draw_gif_toggle()
+    update_responsive_layout()
+    return "break"
+
+
 def show_theme_menu(event=None):
     """Keep the title bar compact; reveal presets and the chooser on click."""
 
@@ -893,6 +921,7 @@ def apply_theme(n):
         top,
         title,
         theme_picker_canvas,
+        gif_toggle_canvas,
         minimize_btn,
         close_btn,
         content,
@@ -938,6 +967,7 @@ def apply_theme(n):
     state["fg"] = theme["text"]
     state["bg_card"] = theme["card"]
     draw_theme_picker()
+    draw_gif_toggle()
     draw_ornament()
 
 
@@ -1225,7 +1255,7 @@ def update_responsive_layout(e=None):
     visibility = layout_visibility(width, height)
     compact = visibility["compact"]
     show_chart = visibility["chart"]
-    show_gif = visibility["gif"]
+    show_gif = visibility["gif"] and state["show_gif"]
 
     if compact:
         full_body.pack_forget()
@@ -1367,7 +1397,7 @@ def show_context_menu(e):
 
 # ===== Window behavior =====
 def _is_window_control(widget):
-    return widget in (theme_picker_canvas, minimize_btn, close_btn)
+    return widget in (theme_picker_canvas, gif_toggle_canvas, minimize_btn, close_btn)
 
 
 def highlight_window_control(e):
@@ -1460,7 +1490,7 @@ def main():
     global root, outer, card, full_body, compact_body, compact_count_row
     global compact_dot, compact_count_label, compact_unit_label
     global ornament_top, ornament_bottom, ornament_left, ornament_right
-    global top, title, status_badge, theme_picker_canvas
+    global top, title, status_badge, theme_picker_canvas, gif_toggle_canvas
     global minimize_btn, close_btn, content
     global gif_label, metrics, count_row, count_var, count_label
     global count_details
@@ -1568,6 +1598,10 @@ def main():
     for event in ("<Button-1>", "<Return>", "<space>", "<Down>"):
         theme_picker_canvas.bind(event, show_theme_menu)
 
+    gif_toggle_canvas = tk.Canvas(top, width=42, height=22, cursor="hand2", highlightthickness=0, takefocus=True)
+    for event in ("<Button-1>", "<Return>", "<space>"):
+        gif_toggle_canvas.bind(event, toggle_gif_visibility)
+
     minimize_btn = tk.Label(
         top,
         text="—",
@@ -1588,6 +1622,7 @@ def main():
     close_btn.pack(side="right")
     minimize_btn.pack(side="right", padx=(0, 2))
     theme_picker_canvas.pack(side="right", padx=(0, 5))
+    gif_toggle_canvas.pack(side="right", padx=(0, 7))
 
     content = tk.Frame(full_body)
     content.pack(fill="x", padx=16, pady=(6, 0))
@@ -1655,7 +1690,7 @@ def main():
         ornament_right,
     ):
         ornament.bind("<Configure>", lambda _event: draw_ornament())
-    for control in (theme_picker_canvas, minimize_btn, close_btn):
+    for control in (theme_picker_canvas, gif_toggle_canvas, minimize_btn, close_btn):
         control.bind("<Enter>", highlight_window_control)
         control.bind("<Leave>", reset_window_control)
     root.bind("<Escape>", close_app)

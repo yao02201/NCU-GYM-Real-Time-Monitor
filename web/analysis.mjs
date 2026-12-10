@@ -11,6 +11,7 @@ export function workoutStarts(durationMinutes = 60) {
   return Array.from({length:Math.floor((CLOSE - OPEN - duration) / 600) + 1}, (_, i) => OPEN + i * 600);
 }
 export const STARTS = workoutStarts();
+export const hasDailyData = day => /^\d{4}-\d{2}-\d{2}$/.test(day?.date ?? '') && Number.isInteger(day.opening_samples) && day.opening_samples >= 2;
 export function dateRangeForPreset(first, last, today, value) {
   if (value === 'all') return {from:first, to:last};
   if (!['7', '30'].includes(String(value))) throw new RangeError('Unsupported date shortcut');
@@ -21,6 +22,11 @@ export function dateRangeForPreset(first, last, today, value) {
 export const weekday = date => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
 export const clock = second => `${String(Math.floor(second / 3600)).padStart(2, '0')}:${String(Math.floor(second / 60) % 60).padStart(2, '0')}`;
 export const mean = values => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+export function sampleDeviation(values) {
+  if(values.length<2)return null;
+  const average=mean(values);
+  return Math.sqrt(values.reduce((sum,value)=>sum+(value-average)**2,0)/(values.length-1));
+}
 export function quantile(values, q) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b), position = (sorted.length - 1) * q;
@@ -121,7 +127,7 @@ export function analyze(days, threshold = 30, minimumDays = 3, includeSparse = t
       if (stats) { buckets[w][i].push(stats); accepted++; }
     });
   }
-  const heatmap = buckets.map((row, w) => row.map((values, i) => ({weekday: w, start: starts[i], days: values.length, probability: values.length >= minimumDays ? values.filter(v => v.comfortable).length / values.length : null, average: mean(values.map(v => v.average)), p90: mean(values.map(v => v.p90)), sparseDays: values.filter(v => v.sparse).length})));
+  const heatmap = buckets.map((row, w) => row.map((values, i) => ({weekday: w, start: starts[i], days: values.length, probability: values.length >= minimumDays ? values.filter(v => v.comfortable).length / values.length : null, average: mean(values.map(v => v.average)), deviation:sampleDeviation(values.map(v=>v.average)), p90: mean(values.map(v => v.p90)), sparseDays: values.filter(v => v.sparse).length})));
   const best = heatmap.map(row => row.filter(cell => cell.probability !== null).sort((a, b) => b.probability - a.probability || a.p90 - b.p90 || a.average - b.average || a.start - b.start)[0] ?? null);
   return {heatmap, best, observations, accepted, excluded, flaggedIntervals, starts, durationMinutes, curves: curves.map(bins => [...bins].sort((a, b) => a[0] - b[0]).map(([time, values]) => ({time, value: mean(values), days: values.length, p16: values.length>=3?quantile(values,.16):null, p84: values.length>=3?quantile(values,.84):null})))};
 }

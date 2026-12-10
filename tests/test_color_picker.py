@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import Mock
 
-from color_picker import ColorSelection, color_field
+from color_picker import ColorPicker, ColorSelection, color_field, parse_color_input
 
 
 class ColorPickerTests(unittest.TestCase):
@@ -27,11 +28,29 @@ class ColorPickerTests(unittest.TestCase):
         selected.pick(263, 0, 264, 144)
         self.assertEqual(selected.color, "#FF0000")
 
-    def test_zero_saturation_field_includes_white_gray_and_black(self):
-        field = color_field(12, 3, 0)
-        self.assertEqual(field.getpixel((0, 0)), (255, 255, 255))
-        self.assertEqual(field.getpixel((6, 1)), (128, 128, 128))
+    def test_reference_field_remains_a_full_color_palette(self):
+        field = color_field(12, 3)
+        self.assertEqual(field.getpixel((0, 0)), (255, 0, 0))
+        self.assertEqual(field.getpixel((0, 1)), (128, 0, 0))
         self.assertEqual(field.getpixel((11, 2)), (0, 0, 0))
+
+    def test_hex_entry_accepts_optional_hash_and_rejects_invalid_values(self):
+        self.assertEqual(parse_color_input('  abcdef '), '#ABCDEF')
+        self.assertEqual(parse_color_input('#123456'), '#123456')
+        for value in ('', '#123', 'red', '#12345G', '#12345678'):
+            with self.assertRaises(ValueError):
+                parse_color_input(value)
+
+    def test_typed_hex_is_not_rounded_by_slider_synchronization(self):
+        picker = ColorPicker.__new__(ColorPicker)
+        picker.hex_value = Mock()
+        picker.hex_value.get.return_value = '#DCE7FA'
+        picker.scale = Mock()
+        picker.refresh = Mock()
+        picker.edit_hex()
+        picker.saturate(str(picker.scale_value))
+        self.assertEqual(picker.selection.color, '#DCE7FA')
+        picker.refresh.assert_called_once_with(update_entry=False)
 
 
 if __name__ == "__main__":

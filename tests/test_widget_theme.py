@@ -33,10 +33,13 @@ class CustomThemeTests(unittest.TestCase):
     def test_custom_color_and_selection_survive_restart(self):
         with tempfile.TemporaryDirectory() as temporary, patch.object(gym, 'theme_preference_path', return_value=Path(temporary) / 'prefs.json'):
             gym.state['custom_color'] = '#112233'
+            gym.state['show_gif'] = False
             gym.save_theme_preference('custom')
             gym.state['custom_color'] = DEFAULT_CUSTOM_COLOR
+            gym.state['show_gif'] = True
             self.assertEqual(gym.load_theme_preference(), 'custom')
             self.assertEqual(gym.state['custom_color'], '#112233')
+            self.assertFalse(gym.state['show_gif'])
 
     def test_cancel_has_no_side_effect(self):
         before = gym.state.copy()

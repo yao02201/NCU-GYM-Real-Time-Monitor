@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#7956a6">
   <title>I-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261210-daily">
-  <script type="module" src="app.mjs?v=20261210-daily"></script>
+  <link rel="stylesheet" href="styles.css?v=20261210-valid-days">
+  <script type="module" src="app.mjs?v=20261210-valid-days"></script>
 </head>
 <body>
   <a class="skip-link" href="#explore" data-i18n="skip">Skip to charts</a>
@@ -22,7 +22,7 @@
       <div class="hero-copy">
         <h1 id="page-title">I-GYM</h1>
         <a class="hero-subtitle" href="https://github.com/yao02201/NCU-GYM-Real-Time-Monitor">NCU GYM Real Time Monitor</a>
-        <p class="intro"><span>(Now, Can U Get Your Muscle?)</span><br><span lang="zh-Hant">ㄐㄇ ?</span></p>
+        <p id="hero-tagline" class="intro" lang="zh-Hant" hidden>ㄐㄇ ?</p>
         <p id="archive-span" class="archive-span" data-i18n="archiveLoading">Loading your crowd archive…</p>
       </div>
       <aside class="live-card" aria-labelledby="live-title">
@@ -37,7 +37,7 @@
     <section id="explore" class="explore" aria-labelledby="explore-title">
       <div class="section-heading"><h2 id="explore-title" data-i18n="exploreTitle">Statistical period settings</h2><button id="download-range" type="button" class="secondary" disabled data-i18n="downloadCSV">Download CSV</button></div>
       <form id="filters" class="filters">
-        <fieldset class="period-fields"><legend data-i18n="statisticalPeriod">Statistical period</legend><div class="period-inputs"><label><span data-i18n="from">From</span><input id="date-from" type="date" required disabled></label><label><span data-i18n="to">To</span><input id="date-to" type="date" required disabled></label></div></fieldset>
+        <fieldset class="period-fields" aria-label="Statistical period" data-i18n-aria="statisticalPeriod"><div class="period-inputs"><label><span data-i18n="from">From</span><input id="date-from" type="date" required disabled></label><label><span data-i18n="to">To</span><input id="date-to" type="date" required disabled></label></div></fieldset>
         <label><span data-i18n="comfortLimit">Comfort limit</span> <span class="label-unit">(<span data-i18n="people">people</span>)</span><input id="threshold" type="number" min="0" max="500" step="1" value="40" required></label>
         <label><span data-i18n="workoutTime">Workout time</span><select id="workout-time"><option value="60" data-i18n="oneHour">1 hr</option><option value="120" data-i18n="twoHours">2 hr</option></select></label>
         <fieldset class="preset-field"><legend data-i18n="lookbackTitle">Look back from today</legend><div class="presets" role="group" aria-label="Date range shortcuts" data-i18n-aria="shortcuts"><button type="button" data-range="7" data-i18n="days7">7 days</button><button type="button" data-range="30" data-i18n="days30">30 days</button><button type="button" data-range="all" data-i18n="allData">All data</button></div></fieldset>
@@ -52,9 +52,9 @@
       <div class="heat-legend desktop-heat-legend"><span class="legend-item"><span class="legend-missing"></span><span data-i18n="notEnough">Not enough data</span></span><span class="legend-item"><span class="heat-gradient"></span><span data-i18n="heatScale">0–100% comfortable</span></span><span class="legend-item"><span class="star">★</span><span data-i18n="bestHour">Best observed hour</span></span></div>
       <div class="chart-scroll desktop-heatmap"><div id="heat-chart" class="chart heat-chart" aria-label="Comfortable one-hour probability by weekday and start time" data-i18n-aria="heatLabel"></div></div>
       <div class="mobile-heatmap"><div id="heat-weekdays" class="heat-weekdays" role="group" data-i18n-aria="mobileWeekday" aria-label="Heatmap weekday"></div><p id="heat-mobile-detail" class="chart-note mobile-heat-detail" role="status" data-i18n="mobileHeatHint">Choose a weekday, then tap a start time for details.</p><p id="heat-mobile-best" class="heat-mobile-best" hidden></p><div class="heat-legend mobile-heat-legend"><span class="legend-item"><span class="legend-missing"></span><span data-i18n="notEnough">Not enough data</span></span><span class="legend-item"><span class="heat-gradient"></span><span data-i18n="heatScale">0–100% comfortable</span></span><span class="legend-item"><span class="star">★</span><span data-i18n="bestHour">Best observed hour</span></span></div><div id="heat-mobile-cells" class="heat-mobile-cells"></div></div>
-      <p id="heat-detail" class="chart-note" aria-live="polite" data-i18n="heatHint">Hover, focus, or tap a cell for its sample size. Historical frequencies, not predictions.</p>
-      <div class="best-hours-head" aria-hidden="true"><span data-i18n="weekdayColumn"></span><span data-i18n="bestStartColumn"></span><span data-i18n="comfortColumn"></span><span data-i18n="samplesColumn"></span></div><div id="best-hours" class="best-hours" aria-label="Best observed hour per weekday" data-i18n-aria="bestHoursLabel"></div>
-      <details class="method"><summary data-i18n="methodTitle">How is a comfortable hour calculated?</summary><p id="comfort-rule" data-i18n="comfortRule">At least 90% of readings in a 60-minute window must be at or below your crowd limit.</p><p data-i18n="samplingMethod"></p><p data-i18n="grayMethod"></p><p data-i18n="inactiveMethod"></p></details>
+      <p id="heat-detail" class="chart-note" aria-live="polite" hidden></p>
+      <div id="best-hours" class="best-hours" aria-label="Best observed hour per weekday" data-i18n-aria="bestHoursLabel"></div>
+      <details class="method"><summary data-i18n="methodTitle">How is a comfortable hour calculated?</summary><p data-i18n="heatHint">Hover, focus, or tap a cell for its sample size. Historical frequencies, not predictions.</p><p id="comfort-rule" data-i18n="comfortRule">At least 90% of readings in a 60-minute window must be at or below your crowd limit.</p><p data-i18n="bestStatsMethod"></p><p data-i18n="samplingMethod"></p><p data-i18n="grayMethod"></p><p data-i18n="inactiveMethod"></p></details>
     </section>
 
     <section class="panel" aria-labelledby="average-title">
