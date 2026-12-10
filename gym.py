@@ -10,12 +10,14 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 import requests
 import tkinter as tk
-from tkinter import colorchooser, messagebox
-from PIL import Image, ImageTk, ImageSequence
+from tkinter import messagebox
+from PIL import Image, ImageDraw, ImageTk, ImageSequence
 
+from color_picker import ask_color
 from gym_core import (
     CLOSE_TIME,
     COMFORT_THRESHOLD,
@@ -46,6 +48,7 @@ from widget_window import (
 # ===== Paths =====
 # Use the folder where this .py/.pyw file is located as the base directory.
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+FEED_CONFIG_PATH = Path(BASE_DIR) / "gym_feed.json"
 
 GIF_DIR = os.path.join(BASE_DIR, "gif")
 LOG_DIR = os.path.join(BASE_DIR, "gym_count")
@@ -336,9 +339,39 @@ def load_today_points(now=None):
 
 
 # ===== Data Fetching =====
+def is_published_feed_url(url):
+    """Only accept the HTTPS published Google Sheets endpoint."""
+
+    if not isinstance(url, str):
+        return False
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == "https"
+        and parsed.netloc == "docs.google.com"
+        and parsed.path.startswith("/spreadsheets/")
+        and parsed.path.endswith("/pub")
+    )
+
+
+def configured_csv_url():
+    """Read the previously verified endpoint, never a saved occupancy count."""
+
+    try:
+        config = json.loads(FEED_CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    url = config.get("csv_url") if isinstance(config, dict) else None
+    return url if is_published_feed_url(url) else None
+
+
 def get_csv_url(force_refresh=False):
-    if state["csv_url"] and not force_refresh:
-        return state["csv_url"]
+    if not force_refresh:
+        for url in (state["csv_url"], configured_csv_url()):
+            if is_published_feed_url(url):
+                return url
 
     response = requests.get(
         PAGE_URL,
@@ -346,19 +379,43 @@ def get_csv_url(force_refresh=False):
         timeout=10,
     )
     response.raise_for_status()
-    state["csv_url"] = build_csv_url(response.text, PAGE_URL)
-    return state["csv_url"]
+    url = build_csv_url(response.text, PAGE_URL)
+    if not is_published_feed_url(url):
+        raise ValueError("Untrusted published feed URL")
+    # Cache only after the feed itself returns a valid count or explicit N/A.
+    return url
 
 
 def fetch_count():
     last_error = None
     last_status = OccupancyStatus.DATA_ERROR
+    tried = set()
+    candidates = [
+        url for url in (state["csv_url"], configured_csv_url())
+        if is_published_feed_url(url)
+    ]
 
-    # A cached Google Sheets URL can become stale. Retry once after resolving
-    # the iframe again from the official page.
-    for attempt in range(2):
+    # Read the last working/configured Google feed directly, even after a
+    # restart. Rediscover it only if those endpoints fail; a broken wrapper
+    # must not delay every successful refresh. None marks the discovery step.
+    for csv_url in [*candidates, None]:
+        if csv_url is None:
+            try:
+                csv_url = get_csv_url(force_refresh=True)
+            except (requests.RequestException, ValueError) as exc:
+                # Preserve the more relevant CSV error if a feed was reached.
+                if last_error is None:
+                    last_error = exc
+                    last_status = (
+                        OccupancyStatus.OFFLINE
+                        if isinstance(exc, requests.RequestException)
+                        else OccupancyStatus.DATA_ERROR
+                    )
+                continue
+        if csv_url in tried:
+            continue
+        tried.add(csv_url)
         try:
-            csv_url = get_csv_url(force_refresh=attempt > 0)
             response = requests.get(
                 csv_url,
                 headers={"User-Agent": "Mozilla/5.0"},
@@ -366,17 +423,17 @@ def fetch_count():
             )
             response.raise_for_status()
             count = parse_gym_count(response.content.decode("utf-8-sig"))
+            state["csv_url"] = csv_url
             return OccupancyReading(OccupancyStatus.VALID, count)
         except GymCountUnavailable as exc:
+            state["csv_url"] = csv_url
             return OccupancyReading(OccupancyStatus.UNAVAILABLE, detail=str(exc))
         except requests.RequestException as exc:
             last_error = exc
             last_status = OccupancyStatus.OFFLINE
-            state["csv_url"] = None
-        except Exception as exc:
+        except ValueError as exc:
             last_error = exc
             last_status = OccupancyStatus.DATA_ERROR
-            state["csv_url"] = None
 
     print("fetch_count error:", last_error)
     return OccupancyReading(last_status, detail=str(last_error))
@@ -745,9 +802,9 @@ def select_theme(theme_key):
 
 def choose_custom_color():
     """Cancel keeps the current theme; a valid choice is persisted and applied."""
-    _, chosen = colorchooser.askcolor(
-        color=state.get("custom_color", DEFAULT_CUSTOM_COLOR),
-        title="Choose your widget color", parent=root,
+    chosen = ask_color(
+        root, state.get("custom_color", DEFAULT_CUSTOM_COLOR),
+        state.get("theme") or get_theme(state.get("count")),
     )
     if not chosen:
         return
@@ -769,29 +826,46 @@ def draw_theme_picker():
     theme_picker_canvas.delete("all")
     theme_picker_canvas.config(bg=theme["card"])
 
-    choices = list(THEME_PALETTES.items()) + [("custom", custom_palette(state.get("custom_color", DEFAULT_CUSTOM_COLOR)))]
-    for index, (theme_key, palette) in enumerate(choices):
-        center_x = 10 + index * 18
-        radius = 7 if theme_key == state["theme_key"] else 5
-        tag = f"theme-{theme_key}"
-        theme_picker_canvas.create_oval(
-            center_x - radius,
-            11 - radius,
-            center_x + radius,
-            11 + radius,
-            fill=palette["swatch"],
-            outline=theme["muted"] if theme_key == "custom" else "",
-            tags=(tag,),
+    theme_picker_canvas.create_oval(4, 6, 14, 16, fill=theme["swatch"], outline=theme["line"])
+    theme_picker_canvas.create_line(20, 9, 23, 12, 26, 9, fill=theme["muted"], width=1.5)
+
+
+def show_theme_menu(event=None):
+    """Keep the title bar compact; reveal presets and the chooser on click."""
+
+    previous = globals().get("theme_menu")
+    if previous is not None:
+        previous.destroy()
+    theme = state.get("theme") or get_theme(state.get("count"))
+    menu = tk.Menu(
+        root, tearoff=False, font=("Segoe UI", 10), bg=theme["card"],
+        fg=theme["text"], activebackground=theme["hover"], activeforeground=theme["text"],
+        selectcolor=theme["text"], bd=1,
+    )
+    globals()["theme_menu"] = menu
+    menu.choice = tk.StringVar(master=root, value=state["theme_key"])
+    menu.swatches = []
+    choices = [*THEME_PALETTES.items(), ("custom", custom_palette(state.get("custom_color", DEFAULT_CUSTOM_COLOR)))]
+    for key, palette in choices:
+        if key == "custom":
+            menu.add_separator()
+        image = Image.new("RGBA", (18, 18))
+        ImageDraw.Draw(image).ellipse((3, 3, 15, 15), fill=palette["swatch"], outline=theme["line"])
+        swatch = ImageTk.PhotoImage(image, master=root)
+        menu.swatches.append(swatch)
+        menu.add_radiobutton(
+            label="Custom color…" if key == "custom" else palette["name"],
+            image=swatch, compound="left", variable=menu.choice, value=key,
+            command=lambda selected=key: select_theme(selected),
         )
-        if theme_key == "custom":
-            ink = readable(palette["swatch"], "#555555")
-            for x1, y1, x2, y2 in ((center_x - 2, 11, center_x + 2, 11), (center_x, 9, center_x, 13)):
-                theme_picker_canvas.create_line(x1, y1, x2, y2, fill=ink, width=1, tags=(tag,))
-        theme_picker_canvas.tag_bind(
-            tag,
-            "<Button-1>",
-            lambda _event, selected=theme_key: select_theme(selected),
+    try:
+        menu.tk_popup(
+            theme_picker_canvas.winfo_rootx(),
+            theme_picker_canvas.winfo_rooty() + theme_picker_canvas.winfo_height() + 4,
         )
+    finally:
+        menu.grab_release()
+    return "break"
 
 
 def set_status_badge(text, accent, soft, foreground):
@@ -1486,10 +1560,13 @@ def main():
     theme_picker_canvas = tk.Canvas(
         top,
         cursor="hand2",
-        width=20 + len(THEME_PALETTES) * 18,
+        width=32,
         height=22,
         highlightthickness=0,
+        takefocus=True,
     )
+    for event in ("<Button-1>", "<Return>", "<space>", "<Down>"):
+        theme_picker_canvas.bind(event, show_theme_menu)
 
     minimize_btn = tk.Label(
         top,
@@ -1578,7 +1655,7 @@ def main():
         ornament_right,
     ):
         ornament.bind("<Configure>", lambda _event: draw_ornament())
-    for control in (minimize_btn, close_btn):
+    for control in (theme_picker_canvas, minimize_btn, close_btn):
         control.bind("<Enter>", highlight_window_control)
         control.bind("<Leave>", reset_window_control)
     root.bind("<Escape>", close_app)
