@@ -42,7 +42,7 @@ test('settings defaults and visible controls match the simplified design',()=>{
   assert.ok(!html.includes('id="minimum-days"'));
   assert.ok(!html.includes('data-i18n="redrawNote"'));
   assert.ok(!html.includes('class="hero-mark"'));
-  assert.match(app,/MINIMUM_SAMPLE_DAYS = 3/);
+  assert.match(app,/MINIMUM_SAMPLE_DAYS = 1/);
   assert.match(html,/data-range="7"/);assert.ok(!html.includes('data-range="90"'));
   assert.match(html,/id="forecast-title"/);
 });

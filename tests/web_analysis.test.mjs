@@ -40,6 +40,16 @@ test('minimum sample days and best-hour ranking',()=>{
   assert.equal(analyze(days,30,4).best[0],null);
   assert.equal(analyze([],30,1).observations,0);
 });
+
+test('a seven-day selection can display one quality-checked day per weekday',()=>{
+  const days=Array.from({length:7},(_,i)=>({date:`2026-12-${String(i+1).padStart(2,'0')}`,points:dense(20)}));
+  const result=analyze(days,30,1);
+  assert.equal(result.best.filter(Boolean).length,7);
+  for(const best of result.best){assert.equal(best.days,1);assert.equal(best.probability,1);}
+  // Removing the day-count requirement never turns an incomplete hour into evidence.
+  const partial=analyze([{date:'2026-12-01',points:dense(20).slice(0,10)}],30,1);
+  assert.equal(partial.best[1],null);
+});
 test('graph areas start and end only on real observations',()=>{
   assert.deepEqual(segments([[36000,20],[36060,21],[40000,30]]),[[[36000,20],[36060,21]],[[40000,30]]]);
 });

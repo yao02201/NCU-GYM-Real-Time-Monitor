@@ -1,9 +1,9 @@
-import {coverage, OPEN, CLOSE, WEEKDAYS, weekday, clock, mean, cleanPoints, analyze, segments, parseCountCSV, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261208-review';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261208-review';
+import {coverage, OPEN, CLOSE, WEEKDAYS, weekday, clock, mean, cleanPoints, analyze, segments, parseCountCSV, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261210-daily';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261210-daily';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#9E3F55','#B65A31','#907014','#397552','#32788D','#484C9C','#83518C'];
-const MINIMUM_SAMPLE_DAYS = 3;
+const MINIMUM_SAMPLE_DAYS = 1;
 const cache = new Map(), visible = new Set(WEEKDAYS.map((_, i) => i));
 let manifest, result, selectedDay, dayState, selectedRows = [], currentDays = [], rangeToken = 0, dayToken = 0, liveBusy = false, lastLive, activeHeatWeekday = 0;
 const formatNumber = value => new Intl.NumberFormat(locale()).format(value);
@@ -281,7 +281,8 @@ function renderCalendar() {
   const nodes=Array.from({length:weekday(`${month}-01`)},()=>text('span',''));
   for(let i=1;i<=count.getUTCDate();i++) {
     const date=`${month}-${String(i).padStart(2,'0')}`, day=days.get(date), button=text('button',i);
-    button.type='button';button.disabled=!day;button.classList.toggle('recorded',!!day);button.setAttribute('aria-pressed',String(date===selectedDay));
+    button.type='button';button.disabled=!day;button.classList.toggle('recorded',!!day);button.classList.toggle('today',date===taipeiNow());button.setAttribute('aria-pressed',String(date===selectedDay));
+    if(date===taipeiNow())button.setAttribute('aria-current','date');
     button.setAttribute('aria-label',`${dateLabel(date)} · ${day?t('sampleReadings',{count:day.samples}):t('noRecords')}`);
     if(day)button.title=`${t('sampleReadings',{count:day.samples})}`;
     button.addEventListener('click',()=>selectDay(date));nodes.push(button);
@@ -319,7 +320,7 @@ function renderDailyChart() {
   const values=points.map(p=>p[1]);
   const makeStat=(label,val)=>{const span=text('span','');span.append(text('strong',val),text('span',label,'day-stat-label'));return span;};
   $('day-stats').replaceChildren(...(single?[]:[makeStat(t('avg'),values.length?mean(values).toFixed(1):'—'),makeStat(t('peak'),values.length?Math.max(...values):'—'),makeStat(t('dataCoverage'),selectedCoverage([{date:selectedDay,points}],selectedDay,selectedDay,true))]));
-  $('day-detail').textContent=single?t('singleNoTrend'):selectedRows.length?'':t('noOpening');
+  $('day-detail').textContent=single?t('singleNoTrend'):selectedRows.length?(selectedDay===taipeiNow()?t('todayCoverage',{time:clock(selectedRows.at(-1)[0])}):''):t('noOpening');
   if(filtered.excluded)$('day-detail').textContent+=` ${t('excludedSummary',{count:formatNumber(filtered.excluded)})} ${t('rawRetained')}`;
 }
 function moveMonth(direction) {
@@ -346,11 +347,15 @@ function refreshIndex(fresh) {
   fresh.days=fresh.days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date)).sort((a,b)=>a.date.localeCompare(b.date));
   if(!fresh.days.length)return;
   const last=fresh.days.at(-1).date;
-  manifest=fresh;cache.delete(last);
+  const previousDays=new Map(manifest.days.map(day=>[day.date,day.samples]));
+  const changed=new Set(fresh.days.filter(day=>previousDays.get(day.date)!==day.samples).map(day=>day.date));
+  changed.add(last);
+  manifest=fresh;
+  for(const date of changed)cache.delete(date);
   renderArchiveHeader();
   for(const id of ['date-from','date-to'])$(id).max=[last,taipeiNow()].sort().at(-1);
   $('calendar-month').max=last.slice(0,7);renderCalendar();
-  if(selectedDay===last)selectDay(last);
+  if(changed.has(selectedDay))selectDay(selectedDay);
   updateRange();
 }
 function renderLive() {
