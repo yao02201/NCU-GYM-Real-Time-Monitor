@@ -368,7 +368,9 @@ function renderLive() {
   const {count,liveFetched,status,stamp,recent,sourceWarning,offline}=lastLive;
   const valid=Number.isInteger(count)&&count>=0&&count<=500;
   $('live-count').textContent=valid?count:'—';
-  $('live-badge').textContent=t(offline?'offline':liveFetched?'sourceFetched':valid?'snapshot':status==='closed'?'outsideHours':'unavailable');
+  const badge=$('live-badge');
+  badge.hidden=!offline&&status==='closed';
+  badge.textContent=badge.hidden?'':t(offline?'offline':liveFetched?'sourceFetched':valid?'snapshot':'unavailable');
   $('live-message').textContent=offline?t('liveError'):valid?(count<=30?t('gymTime'):''):status==='source_tls_error'?t('tlsError'):liveFetched?t('noCount'):t('noCurrent');
   $('live-message').hidden=!offline&&valid&&count>30;
   $('live-time').textContent=stamp?`${t(liveFetched?'fetched':'lastChecked')} ${formatStamp(stamp)} · ${language==='zh'?'台北時間':'Taipei'}${!recent&&!liveFetched?` · ${t('stale')}`:''}`:t('noSnapshot');
