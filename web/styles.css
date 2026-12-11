@@ -73,7 +73,6 @@
   .heat-legend{font-size:.75rem;line-height:1.8;gap:6px}
   .heat-legend .heat-gradient{margin-left:5px}
   .panel-heading h2,.section-heading h2{line-height:1.35}
-  .panel-heading .text-button{min-height:40px;white-space:nowrap}
   .weekday-legend{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
   .weekday-legend button{justify-content:center;min-height:42px;padding:5px;font-size:.875rem}
   .weekday-swatch{width:12px;flex-shrink:0}
@@ -240,3 +239,15 @@
 .live-weather-ranges strong {font-weight:650;color:var(--ink)}
 .live-card #live-weather-note {margin:3px 0 0;font-size:.71rem}
 .live-card #live-time {font-size:.71rem;line-height:1.35;margin:9px 0 0}
+
+/* Keep export actions beside headings on wide screens, below the content on phones. */
+@media(min-width:761px){
+  .export-section{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px}
+  .export-section>*{grid-column:1/-1}
+  .export-section>:is(.section-heading,.panel-heading){grid-area:1/1}
+  .export-section>.section-export{grid-area:1/2;align-self:center}
+}
+@media(max-width:760px){
+  .export-section>.section-export{display:block;margin:10px 0 0 auto;min-height:44px;white-space:nowrap}
+  .export-section :is(.section-heading,.panel-heading) h2{font-size:clamp(1.18rem,5.6vw,1.35rem)}
+}
