@@ -226,10 +226,12 @@ if (ctx) {
     meter.setAttribute('aria-valuenow',String(value));
   }
   function paintEnergy(g) {
-    for(let i=0;i<10;i++){
-      const x=7+Math.round(i*4.4),filled=Math.max(0,Math.min(3,energy-i*3));
-      block(g,x,29,3,2,C.low);
-      if(filled)block(g,x,29,filled,2,energy===ENERGY_MAX?'#f5cb8a':i<6?'#d0a5f4':'#e5b9ef');
+    const left=7*S, top=29*S+1, width=43*S, height=3;
+    g.fillStyle=C.low;
+    g.fillRect(left,top,width,height);
+    if(energy){
+      g.fillStyle=energy===ENERGY_MAX?'#f5cb8a':'#d0a5f4';
+      g.fillRect(left,top,Math.round(width*energy/ENERGY_MAX),height);
     }
   }
   function paintStar(g,x,y) {
