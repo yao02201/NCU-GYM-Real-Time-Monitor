@@ -8,9 +8,9 @@
   <title>i-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211-led-readout">
+  <link rel="stylesheet" href="styles.css?v=20261211-led-separate">
   <script type="module" src="app.mjs?v=20261211-archive-footer"></script>
-  <script type="module" src="hero-led.mjs?v=20261211-led-readout"></script>
+  <script type="module" src="hero-led.mjs?v=20261211-led-toss"></script>
 </head>
 <body>
   <a class="skip-link" href="#explore" data-i18n="skip">Skip to charts</a>
@@ -23,35 +23,26 @@
     <section class="hero" aria-labelledby="page-title">
       <div class="hero-copy">
         <h1 id="page-title">i-GYM</h1>
-        <div class="hero-led">
-          <div id="hero-led" class="led-art" hidden>
-            <div class="led-screen">
-              <canvas width="424" height="144" aria-hidden="true"></canvas>
-              <button type="button" class="led-lifter" aria-label="Do one exercise rep"></button>
-            </div>
-            <div class="led-exercises" role="group" aria-label="Choose exercise">
-              <button type="button" data-led-exercise="1" aria-pressed="false"><span>Triceps</span></button>
-              <button type="button" data-led-exercise="0" aria-pressed="true"><span>Arms</span></button>
-              <button type="button" data-led-exercise="2" aria-pressed="false"><span>Squat</span></button>
-            </div>
+        <div id="hero-led" class="hero-led" hidden>
+          <div class="led-screen">
+            <canvas width="424" height="144" aria-hidden="true"></canvas>
+            <button type="button" class="led-lifter" aria-label="Do one exercise rep"></button>
           </div>
-          <aside class="led-readout" aria-labelledby="live-title">
-            <h2 id="live-title" class="led-sr" data-i18n="liveTitle">Gym right now</h2>
-            <div class="led-number" role="status">
-              <strong id="live-count">—</strong><span class="led-sr" data-i18n="people">people</span>
-              <span id="live-badge" class="led-sr" data-i18n="checking">Checking</span>
-              <span id="live-message" class="led-sr" data-i18n="connecting">Connecting to the official source.</span>
-            </div>
-            <button id="refresh-live" class="led-refresh" type="button" aria-label="Refresh count" data-i18n-aria="refreshCount">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.4 9a7.2 7.2 0 0 1 12-3L20 10M4 14l2.6 4a7.2 7.2 0 0 0 12-3"/></svg>
-            </button>
-          </aside>
-        </div>
-        <div class="hero-foot">
-          <p id="hero-tagline" class="intro" lang="zh-Hant" hidden>ㄐㄇ ?</p>
-          <p id="live-time" class="meta" data-i18n="taipeiTimes">All times · Asia/Taipei</p>
+          <div class="led-exercises" role="group" aria-label="Choose exercise">
+            <button type="button" data-led-exercise="1" aria-pressed="false"><span>Triceps</span></button>
+            <button type="button" data-led-exercise="0" aria-pressed="true"><span>Arms</span></button>
+            <button type="button" data-led-exercise="2" aria-pressed="false"><span>Squat</span></button>
+          </div>
         </div>
       </div>
+      <p id="hero-tagline" class="intro" lang="zh-Hant" hidden>ㄐㄇ ?</p>
+      <aside class="live-card" aria-labelledby="live-title">
+        <div class="live-heading"><h2 id="live-title" data-i18n="liveTitle">Gym right now</h2><span id="live-badge" class="badge" data-i18n="checking">Checking</span></div>
+        <div class="live-number"><strong id="live-count">—</strong><span data-i18n="people">people</span></div>
+        <p id="live-message" data-i18n="connecting">Connecting to the official source.</p>
+        <p id="live-time" class="meta" data-i18n="taipeiTimes">All times · Asia/Taipei</p>
+        <button id="refresh-live" class="text-button" type="button" data-i18n="refreshCount">Refresh count</button>
+      </aside>
     </section>
 
     <section id="explore" class="explore" aria-labelledby="explore-title">

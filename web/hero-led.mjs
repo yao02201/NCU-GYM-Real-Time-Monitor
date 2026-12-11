@@ -24,7 +24,7 @@ if (ctx) {
     [[7,23],[7,19],[7,16],[7,15],[7,16],[7,19],[7,23]],
   ];
   const pending = [];
-  let introRaf = 0, introPending = true;
+  let introRaf = 0, introPending = true, tossedWeight = false;
   let raf = 0, phase = 0, previousTick = 0, lastTap = -Infinity, cadence = 330, drawn = 0, selected = 0, move = 0;
   const backing = document.createElement('canvas');
   backing.width = W * S; backing.height = H * S;
@@ -60,7 +60,7 @@ if (ctx) {
   block(base,99,8,5,1,'#77b99c'); block(base,98,9,7,1,'#77b99c');
   px(base,100,7,C.trim); px(base,102,8,C.hatLight); px(base,101,10,'#b7825a');
 
-  function paintCharacter(g,index) {
+  function paintCharacter(g,index,toss=null) {
     const X=85,Y=3;
     const bend=Math.min(index,6-index);
     const depth=move===2?[0,1,3,5][bend]:0;
@@ -76,10 +76,15 @@ if (ctx) {
       line(g,X+s*3,Y+22+depth,X+Math.round(knee),Y+24,C.teeDark);
       line(g,X+Math.round(knee),Y+24,X+ankle,Y+26,C.teeDark);
       block(g,X+(s<0?-6:3),Y+26,5,2,C.shoe);
-      const elbowX=s*(7+(move===1&&bend?1:0)), elbowY=move===1&&bend?(bend===1?13:8):19, handX=s*side;
-      l(s*4,15,elbowX,elbowY,C.sleeve); l(elbowX,elbowY,handX,handY,C.skin);
-      b(handX-3,handY,7,1,C.weight);
-      b(handX-3,handY-1,2,3,C.weight); b(handX+2,handY-1,2,3,C.weight);
+      const throwing=s===-1?toss:null;
+      const lift=throwing?.lift??0;
+      const elbowX=s*(7+(move===1&&bend?1:0)), elbowY=move===1&&bend?(bend===1?13:8):19-Math.round(3*lift);
+      const handX=s*side-Math.round(lift), handHeight=handY-Math.round(11*lift);
+      l(s*4,15,elbowX,elbowY,C.sleeve); l(elbowX,elbowY,handX,handHeight,C.skin);
+      if(!throwing?.released){
+        b(handX-3,handHeight,7,1,C.weight);
+        b(handX-3,handHeight-1,2,3,C.weight); b(handX+2,handHeight-1,2,3,C.weight);
+      }
     }
     b(-4,15,10,2,C.tee); b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,1,1,C.trim); b(0,18,1,3,C.trim); b(-2,21,6,1,C.teeDark); b(0,21,2,1,C.weight);
   }
@@ -102,7 +107,7 @@ if (ctx) {
   paintTitle(completeCtx);
   function draw(index=0) {
     ctx.drawImage(complete,0,0);
-    paintCharacter(ctx,index);
+    paintCharacter(ctx,index,tossedWeight?{released:true}:null);
   }
   function collectCharacterPixels() {
     const sprite=backing.cloneNode();
@@ -116,13 +121,54 @@ if (ctx) {
     }
     return pixels;
   }
+  function tossPath(t) {
+    return {x:77-69*t,y:15+4*t-48*t*(1-t)};
+  }
+  function throwWeight(g,x,y,angle,scale=1) {
+    const c=Math.cos(angle),s=Math.sin(angle),marks=new Set();
+    for(let dx=-3;dx<=3;dx++)for(let dy=-1;dy<=1;dy++){
+      if(dy!==0&&Math.abs(dx)<2)continue;
+      const col=Math.round(x+(dx*c-dy*s)*scale),row=Math.round(y+(dx*s+dy*c)*scale);
+      marks.add(row*W+col);
+    }
+    for(const key of marks)px(g,key%W,Math.floor(key/W),C.weight);
+  }
   function playIntro() {
     if(!introPending||reduced.matches||document.hidden)return;
     introPending=false;
     const pixels=collectCharacterPixels();
-    const walkTime=1380, fadeTime=260;
+    const walkTime=1380, windupTime=150, flightTime=510, shapeTime=180;
+    const duration=walkTime+windupTime+flightTime+shapeTime;
     let start;
+    function showToss(elapsed) {
+      ctx.drawImage(backing,0,0);
+      const u=(elapsed-windupTime)/flightTime;
+      const lettering=smooth((elapsed-windupTime-flightTime)/shapeTime);
+      paintTitle(ctx,99,lettering);
+      if(u<0){
+        paintCharacter(ctx,0,{lift:smooth(elapsed/windupTime),released:false});
+        return;
+      }
+      paintCharacter(ctx,0,{lift:1-smooth(u/.5),released:true});
+      if(u<1){
+        for(let i=3;i>=1;i--){
+          const tail=u-i*.055;
+          if(tail<0)continue;
+          const pos=tossPath(tail);
+          ctx.globalAlpha=(4-i)*.10;
+          px(ctx,Math.round(pos.x),Math.round(pos.y),C.weight);
+        }
+        ctx.globalAlpha=1;
+        const pos=tossPath(u);
+        throwWeight(ctx,pos.x,pos.y,u*Math.PI*2.5);
+      }else if(lettering<1){
+        ctx.globalAlpha=1-lettering;
+        throwWeight(ctx,8,19,Math.PI/2,1-.6*lettering);
+      }
+      ctx.globalAlpha=1;
+    }
     function show(elapsed) {
+      if(elapsed>=walkTime){showToss(elapsed-walkTime);return;}
       ctx.drawImage(backing,0,0);
       const progress=clamp(elapsed/walkTime);
       const x=7+78*progress;
@@ -130,7 +176,7 @@ if (ctx) {
       const slow=smooth((1-progress)/.18);
       const y=19-Math.abs(wave)*1.4*slow;
       const blend=smooth((progress-.40)/.57);
-      paintTitle(ctx,x,smooth((elapsed-walkTime)/fadeTime));
+      paintTitle(ctx,x,0);
       if(blend<1){
         ctx.globalAlpha=1-blend;
         const ix=Math.round(x),iy=Math.round(y),step=Math.round(2*wave*slow);
@@ -156,7 +202,7 @@ if (ctx) {
     function advance(now) {
       start??=now;
       const elapsed=Math.max(0,now-start);
-      if(elapsed>=walkTime+fadeTime){introRaf=0;draw(0);return;}
+      if(elapsed>=duration){introRaf=0;tossedWeight=true;draw(0);return;}
       show(elapsed);
       introRaf=requestAnimationFrame(advance);
     }
@@ -203,6 +249,7 @@ if (ctx) {
   });
   button.addEventListener('click',()=>{
     finishIntro();
+    tossedWeight=false;
     const now=performance.now();
     cadence=Math.max(90,Math.min(330,now-lastTap));
     lastTap=now;
