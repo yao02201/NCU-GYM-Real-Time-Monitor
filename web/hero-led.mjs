@@ -62,7 +62,7 @@ if (ctx) {
   block(base,99,8,5,1,'#77b99c'); block(base,98,9,7,1,'#77b99c');
   px(base,100,7,C.trim); px(base,102,8,C.hatLight); px(base,101,10,'#b7825a');
 
-  function paintCharacter(g,index,toss=null,pose=0,amount=0) {
+  function paintCharacter(g,index,toss=null) {
     const X=85,Y=3;
     const bend=Math.min(index,6-index);
     const depth=move===2?[0,1,3,5][bend]:0;
@@ -82,21 +82,13 @@ if (ctx) {
       const lift=throwing?.lift??0;
       let elbowX=s*(7+(move===1&&bend?1:0)), elbowY=move===1&&bend?(bend===1?13:8):19-Math.round(3*lift);
       let handX=s*side+s*Math.round(lift), handHeight=handY-Math.round(11*lift);
-      if(pose){
-        elbowX=s*(7+Math.round((pose===1?2:3)*amount));
-        elbowY=19-Math.round((pose===1?4:2)*amount);
-        handX=s*(7+Math.round((pose===1?-1:5)*amount));
-        handHeight=23-Math.round((pose===1?14:2)*amount);
-      }
       l(s*4,15,elbowX,elbowY,C.sleeve); l(elbowX,elbowY,handX,handHeight,C.skin);
       if(!throwing?.released){
         b(handX-3,handHeight,7,1,C.weight);
         b(handX-3,handHeight-1,2,3,C.weight); b(handX+2,handHeight-1,2,3,C.weight);
       }
     }
-    const shoulder=pose===2?Math.round(2*amount):0;
-    b(-4-shoulder,15,10+2*shoulder,2,C.tee);
-    if(shoulder>0){b(-4-shoulder,15,2,1,C.hatLight);b(4+shoulder,15,2,1,C.hatLight);}
+    b(-4,15,10,2,C.tee);
     b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,1,1,C.trim); b(0,18,1,3,C.trim); b(-2,21,6,1,C.teeDark); b(0,21,2,1,C.weight);
   }
   function clamp(value) {return Math.max(0,Math.min(1,value));}
@@ -142,7 +134,7 @@ if (ctx) {
     for(let dx=-3;dx<=3;dx++)for(let dy=-1;dy<=1;dy++){
       if(dy!==0&&Math.abs(dx)<2)continue;
       const col=Math.round(x+(dx*c-dy*s)*scale),row=Math.round(y+(dx*s+dy*c)*scale);
-      marks.add(row*W+col);
+      if(col>=0&&col<W&&row>=0&&row<H)marks.add(row*W+col);
     }
     for(const key of marks)px(g,key%W,Math.floor(key/W),C.weight);
   }
@@ -288,7 +280,25 @@ if (ctx) {
     ctx.globalAlpha=1;
   }
   const emptyHands={side:'both',released:true};
-  const POSE_AT=3720, REWARD_LENGTH=5190, REWARD_PACE=1.16;
+  const POSE_AT=3720, REWARD_LENGTH=5660, REWARD_PACE=1.16;
+  // Sparse, out-of-phase glows. Nothing flashes in unison or at full brightness.
+  const twinkleCells=Array.from({length:W*H},(_,i)=>i).filter(i=>{
+    const x=i%W,y=Math.floor(i/W);
+    return x>1&&x<W-2&&y>1&&y<H-2&&
+      ((x*37+y*59+x*y*23)%137)<3;
+  }).map(i=>[i%W,Math.floor(i/W),i]);
+  function twinkle(elapsed, still=false) {
+    const veil=still?.8:smooth(elapsed/240)*smooth((REWARD_LENGTH-elapsed)/380);
+    for(const [x,y,i] of twinkleCells){
+      const cycle=1100+i%970;
+      const u=still?(i%101)/101:((elapsed+(i*137)%cycle)%cycle)/cycle;
+      const envelope=Math.sin(Math.PI*u)**5;
+      if(envelope<.14)continue;
+      ctx.globalAlpha=.42*veil*envelope;
+      px(ctx,x,y,[C.title,C.evergreen,C.weight][i%3]);
+    }
+    ctx.globalAlpha=1;
+  }
   function rideCharacter(x,y,scale) {
     jumpPixels??=collectCharacterPixels(emptyHands);
     const mapped=new Map();
@@ -298,35 +308,123 @@ if (ctx) {
     }
     for(const [key,color] of mapped)px(ctx,key%W,Math.floor(key/W),color);
   }
-  function paintFinale(elapsed) {
-    const amount=smooth(elapsed/400);
+  function poseTools(){
+    const b=(x,y,w,h,c)=>block(ctx,85+x,3+y,w,h,c);
+    const l=(x,y,x2,y2,c,t=2)=>line(ctx,85+x,3+y,85+x2,3+y2,c,t);
+    return {b,l};
+  }
+  function poseHead(b,back=false,profile=false){
+    const r=profile?3:5;
+    b(-r+1,7,r*2-1,6,back?C.deep:C.skin);
+    b(-2,13,5,2,C.deep);
+    b(-r+1,4,r*2-1,2,C.hat); b(-r+2,3,r*2-2,1,C.hatLight);
+    b(-2,2,6,1,C.hatLight);b(0,1,4,1,C.hatLight);b(4,3,2,2,C.trim);
+    b(-r,6,r*2,1,C.trim);
+    if(back){b(-3,7,7,2,'#ad7d8c');b(-2,9,5,1,'#ad7d8c');}
+    else if(profile){b(2,9,1,1,C.bg);b(2,11,2,1,C.blush);}
+    else{b(-2,9,1,1,C.bg);b(2,9,1,1,C.bg);b(-3,11,1,1,C.blush);b(3,11,1,1,C.blush);}
+  }
+  function poseLegs(b,l){
+    for(const s of [-1,1]){
+      l(s*2,22,s*4,26,C.teeDark);
+      b(s<0?-6:3,26,5,2,C.shoe);
+    }
+    b(-3,22,8,2,C.teeDark); b(0,22,2,1,C.weight);
+  }
+  function poseAccent(x,y,color){
+    block(ctx,x-1,y,3,1,color);block(ctx,x,y-1,1,3,color);
+  }
+  function paintBackPose(elapsed){
+    const {b,l}=poseTools();
+    poseLegs(b,l);
+    if(elapsed<470){
+      // Lift the red top over the head, then send it fluttering to the side.
+      const pull=smooth(elapsed/400), lift=Math.round(13*pull);
+      b(-4,15,10,3,C.skin); b(-3,18,8,4,C.skin);
+      b(-2,19,1,2,C.deep);b(3,19,1,2,C.deep);
+      poseHead(b);
+      for(const s of [-1,1]){
+        const handX=s*(6-Math.round(2*pull)),handY=22-lift;
+        l(s*4,16,s*7,19-Math.round(9*pull),C.skin);
+        l(s*7,19-Math.round(9*pull),handX,handY,C.skin);
+      }
+      b(-4,15-lift,10,2,C.tee); b(-3,17-lift,8,5,C.tee);
+      b(-3,21-lift,8,1,C.trim);b(0,17-lift,1,3,C.trim);
+      return;
+    }
+    const spin=clamp((elapsed-470)/250), profile=spin<.82;
+    const flare=smooth((elapsed-690)/290);
+    const width=profile?3:4+Math.round(2*flare);
+    const left=-width,right=width;
+    for(const s of [-1,1]){
+      const elbowX=s*(6+Math.round(5*flare)),elbowY=19-Math.round(3*flare);
+      const handX=s*(5+Math.round(4*flare)),handY=22-Math.round(11*flare);
+      l(s*(width-1),16,elbowX,elbowY,C.deep,3);
+      l(elbowX,elbowY,handX,handY,C.skin,2);
+      b(s*(width-1)-1,15,3,3,C.skin);
+    }
+    b(left,15,right-left+1,3,C.skin);b(left+1,18,right-left-1,2,C.skin);
+    b(-3,20,8,2,C.skin);
+    if(!profile){
+      l(-4,16,-2,19,C.deep,1);l(4,16,2,19,C.deep,1);
+      b(0,15,1,6,C.deep);b(-3,15,2,1,C.trim);b(2,15,2,1,C.trim);
+    }
+    poseHead(b,!profile,profile);
+    if(elapsed<910){
+      const u=clamp((elapsed-470)/440);
+      const x=-Math.round(4+18*u),y=2+Math.round(24*u*u-13*u*(1-u));
+      b(x,y,7-Math.round(3*u),3,C.tee);b(x+1,y+3,3,1,C.trim);
+    }
+    if(flare>.85){poseAccent(72,15,C.evergreen);poseAccent(98,15,C.weight);}
+  }
+  function paintArmPose(elapsed){
+    const {b,l}=poseTools();
+    const roll=smooth(elapsed/430), curl=smooth((elapsed-290)/340);
+    const pulse=elapsed<560?0:(1-Math.cos((elapsed-560)/390*Math.PI*2))*.5;
+    poseLegs(b,l);
+    for(const s of [-1,1]){
+      const up=19-Math.round(3*curl), hand=22-Math.round(11*curl);
+      const x=s*(7+Math.round(4*curl));
+      l(s*4,16,x,up,C.skin,2);
+      l(x,up,s*(6+Math.round(4*curl)),hand,C.skin,2);
+      const bulk=1+Math.round(2*pulse);
+      b(s<0?x-bulk+1:x,up-1,bulk+2,2+Math.round(2*pulse),C.blush);
+      b(s<0?x-bulk+1:x+1,up-1,bulk,1,C.trim);
+      const cuff=s*(7-Math.round(2*roll));
+      l(s*4,15,cuff,18-Math.round(2*roll),C.tee,3);
+      b(cuff-1,18-Math.round(2*roll),3,1,C.trim);
+      b(s*(6+Math.round(4*curl))-1,hand-1,3,2,C.skin);
+    }
+    b(-4,15,10,2,C.tee);b(-3,17,8,5,C.tee);
+    b(0,16,1,1,C.trim);b(0,18,1,3,C.trim);
+    poseHead(b);
+    if(pulse>.75){poseAccent(71,15,C.title);poseAccent(100,15,C.title);}
+  }
+  function paintFinale(elapsed){
     if(rewardMove===2){
-      const catchAt=660, catchX=79, rideY=10;
+      const takeOff=470, catchAt=1240, catchX=79, rideY=15;
       const joined=elapsed>=catchAt;
-      const rideX=joined?catchX+44*clamp((elapsed-catchAt)/690):33+(catchX-33)*elapsed/catchAt;
+      const rideX=joined?catchX+43*clamp((elapsed-catchAt)/630):12+(catchX-12)*elapsed/catchAt;
       paintRide(rideX,rideY,1);
       if(joined){
-        if(rideX+6<W+8)rideCharacter(rideX+6,rideY+2,.58);
+        if(rideX+6<W+8)rideCharacter(rideX+6,rideY+2,.60);
         paintRide(rideX,rideY,1,true);
+      }else if(elapsed<takeOff){
+        const load=smooth(elapsed/takeOff);
+        paintCharacter(ctx,Math.min(3,Math.floor(load*4)),emptyHands);
+        if(load>.75){px(ctx,77,30,C.weight);px(ctx,94,30,C.weight);}
       }else{
-        const u=clamp((elapsed-150)/(catchAt-150));
-        if(u===0)paintCharacter(ctx,0,emptyHands);
-        else rideCharacter(85,19-7*u-16*u*(1-u),1-.42*smooth(u));
+        const u=clamp((elapsed-takeOff)/(catchAt-takeOff));
+        const scale=1-.40*smooth(u/.50);
+        rideCharacter(85,24-7*u-44*u*(1-u),scale);
       }
-    }else{
-      const id=rewardMove===0?1:2;
-      paintCharacter(ctx,0,emptyHands,id,amount);
-      if(amount>.7){
-        const color=id===1?'#ead0f8':'#f5cd89';
-        const spots=id===1?[[73,12],[98,12]]:[[74,16],[97,16]];
-        for(const [x,y] of spots){
-          px(ctx,x,y-1,color);px(ctx,x-1,y,color);px(ctx,x,y,color);px(ctx,x+1,y,color);
-        }
-      }
-    }
+    }else if(rewardMove===0)paintArmPose(elapsed);
+    else paintBackPose(elapsed);
   }
   function paintReward(elapsed) {
     ctx.drawImage(complete,0,0);
+    twinkle(elapsed);
+    paintTitle(ctx);
     paintEnergy(ctx);
     const throwAt=3040, windup=170, air=505;
     const charge=clamp((elapsed-throwAt)/windup);
@@ -365,10 +463,12 @@ if (ctx) {
   }
   function showStillReward() {
     ctx.drawImage(complete,0,0);
+    twinkle(0,true);
+    paintTitle(ctx);
     paintEnergy(ctx);
     firework(19,8,.65,'#f8cd83'); firework(57,7,.63,'#e9a9e7');
     if(rewardMove!==2)paintRide(28,4,1);
-    paintFinale(rewardMove===2?690:450); paintStar(ctx,101,4);
+    paintFinale(rewardMove===2?1240:rewardMove===0?750:1050); paintStar(ctx,101,4);
     rewardTimer=setTimeout(finishReward,1450);
   }
   function playReward() {
