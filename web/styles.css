@@ -216,3 +216,8 @@
 
 /* Give the LED artwork a little more room without merging the live card. */
 @media(min-width:1101px){.hero{column-gap:36px}}
+
+.led-energy-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.live-card .live-refresh,.live-card .live-refresh:hover:not(:disabled){display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;color:var(--purple);background:transparent;touch-action:manipulation;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.live-card .live-refresh svg{width:18px;height:18px}
+@media(hover:hover) and (pointer:fine){.live-card .live-refresh:hover:not(:disabled){background:#e3d6ee}}

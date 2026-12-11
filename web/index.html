@@ -8,9 +8,9 @@
   <title>i-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211-led-separate">
+  <link rel="stylesheet" href="styles.css?v=20261211-led-energy">
   <script type="module" src="app.mjs?v=20261211-archive-footer"></script>
-  <script type="module" src="hero-led.mjs?v=20261211-led-toss"></script>
+  <script type="module" src="hero-led.mjs?v=20261211-led-energy"></script>
 </head>
 <body>
   <a class="skip-link" href="#explore" data-i18n="skip">Skip to charts</a>
@@ -26,6 +26,7 @@
         <div id="hero-led" class="hero-led" hidden>
           <div class="led-screen">
             <canvas width="424" height="144" aria-hidden="true"></canvas>
+            <span class="led-energy-sr" role="progressbar" aria-label="Energy" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></span>
             <button type="button" class="led-lifter" aria-label="Do one exercise rep"></button>
           </div>
           <div class="led-exercises" role="group" aria-label="Choose exercise">
@@ -41,7 +42,7 @@
         <div class="live-number"><strong id="live-count">—</strong><span data-i18n="people">people</span></div>
         <p id="live-message" data-i18n="connecting">Connecting to the official source.</p>
         <p id="live-time" class="meta" data-i18n="taipeiTimes">All times · Asia/Taipei</p>
-        <button id="refresh-live" class="text-button" type="button" data-i18n="refreshCount">Refresh count</button>
+        <button id="refresh-live" class="live-refresh" type="button" aria-label="Refresh count" data-i18n-aria="refreshCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.4 9a7.2 7.2 0 0 1 12-3L20 10M4 14l2.6 4a7.2 7.2 0 0 0 12-3"/></svg></button>
       </aside>
     </section>
 

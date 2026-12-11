@@ -15,6 +15,9 @@ if (ctx) {
   const button = board.querySelector('.led-lifter');
   const choices = [...board.querySelectorAll('[data-led-exercise]')];
   const choiceGroup = board.querySelector('.led-exercises');
+  const meter = board.querySelector('.led-energy-sr');
+  const ENERGY_MAX = 10;
+  let energy = 0, rewardRaf = 0, rewardTimer = 0, rewarding = false, starlit = false;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // One cycle per tap: curl, overhead triceps extension, or squat.
   // Each cycle shares the same neutral first and last poses.
@@ -24,7 +27,7 @@ if (ctx) {
     [[7,23],[7,19],[7,16],[7,15],[7,16],[7,19],[7,23]],
   ];
   const pending = [];
-  let introRaf = 0, introPending = true, tossedWeight = false;
+  let introRaf = 0, introPending = true, tossedWeight = 0;
   let raf = 0, phase = 0, previousTick = 0, lastTap = -Infinity, cadence = 330, drawn = 0, selected = 0, move = 0;
   const backing = document.createElement('canvas');
   backing.width = W * S; backing.height = H * S;
@@ -50,7 +53,6 @@ if (ctx) {
     x+=glyph[0].length*2+(i===0?3:2);
     return {glyph,x:position};
   });
-  block(base,7,29,44,1,C.low); block(base,7,29,16,1,C.shade);
   block(base,64,6,1,24,C.low); block(base,73,31,25,1,C.low);
   // A mint sparkle on the left and a tiny decorated tree on the right.
   block(base,72,8,3,1,C.evergreen); block(base,73,7,1,3,C.evergreen);
@@ -76,10 +78,10 @@ if (ctx) {
       line(g,X+s*3,Y+22+depth,X+Math.round(knee),Y+24,C.teeDark);
       line(g,X+Math.round(knee),Y+24,X+ankle,Y+26,C.teeDark);
       block(g,X+(s<0?-6:3),Y+26,5,2,C.shoe);
-      const throwing=s===-1?toss:null;
+      const throwing=s===(toss?.side??-1)?toss:null;
       const lift=throwing?.lift??0;
       const elbowX=s*(7+(move===1&&bend?1:0)), elbowY=move===1&&bend?(bend===1?13:8):19-Math.round(3*lift);
-      const handX=s*side-Math.round(lift), handHeight=handY-Math.round(11*lift);
+      const handX=s*side+s*Math.round(lift), handHeight=handY-Math.round(11*lift);
       l(s*4,15,elbowX,elbowY,C.sleeve); l(elbowX,elbowY,handX,handHeight,C.skin);
       if(!throwing?.released){
         b(handX-3,handHeight,7,1,C.weight);
@@ -107,7 +109,9 @@ if (ctx) {
   paintTitle(completeCtx);
   function draw(index=0) {
     ctx.drawImage(complete,0,0);
-    paintCharacter(ctx,index,tossedWeight?{released:true}:null);
+    paintEnergy(ctx);
+    if(starlit)paintStar(ctx,101,4);
+    paintCharacter(ctx,index,tossedWeight?{released:true,side:tossedWeight}:null);
   }
   function collectCharacterPixels() {
     const sprite=backing.cloneNode();
@@ -142,6 +146,7 @@ if (ctx) {
     let start;
     function showToss(elapsed) {
       ctx.drawImage(backing,0,0);
+      paintEnergy(ctx);
       const u=(elapsed-windupTime)/flightTime;
       const lettering=smooth((elapsed-windupTime-flightTime)/shapeTime);
       paintTitle(ctx,99,lettering);
@@ -170,6 +175,7 @@ if (ctx) {
     function show(elapsed) {
       if(elapsed>=walkTime){showToss(elapsed-walkTime);return;}
       ctx.drawImage(backing,0,0);
+      paintEnergy(ctx);
       const progress=clamp(elapsed/walkTime);
       const x=7+78*progress;
       const wave=Math.sin(progress*Math.PI*12);
@@ -202,7 +208,7 @@ if (ctx) {
     function advance(now) {
       start??=now;
       const elapsed=Math.max(0,now-start);
-      if(elapsed>=duration){introRaf=0;tossedWeight=true;draw(0);return;}
+      if(elapsed>=duration){introRaf=0;tossedWeight=-1;draw(0);return;}
       show(elapsed);
       introRaf=requestAnimationFrame(advance);
     }
@@ -214,6 +220,110 @@ if (ctx) {
     cancelAnimationFrame(introRaf);
     introRaf=0;
     draw(0);
+  }
+  function setEnergy(value) {
+    energy=value;
+    meter.setAttribute('aria-valuenow',String(value));
+  }
+  function paintEnergy(g) {
+    for(let i=0;i<ENERGY_MAX;i++){
+      const color=i>=energy?C.low:energy===ENERGY_MAX?'#f5cb8a':i<6?'#d0a5f4':'#e5b9ef';
+      block(g,7+Math.round(i*4.4),29,3,2,color);
+    }
+  }
+  function paintStar(g,x,y) {
+    x=Math.round(x); y=Math.round(y);
+    block(g,x-2,y,5,1,'#efc578'); block(g,x,y-2,1,5,'#efc578');
+    block(g,x-1,y,3,1,'#ffe5a1'); block(g,x,y-1,1,3,'#ffe5a1');
+    px(g,x,y,'#fff4d5');
+  }
+  const sleigh = [
+    '...wwww.....','..wwwww.....','..wwwww...rr','.wrrrrrrrrrr',
+    '..rrrrrrrrr.','...rrrrrrr..','...y.....y..','..yyyyyyyyy.',
+  ];
+  const deer = [
+    '........a..a...','.........aa....','.........abbb..','.........bbeer.',
+    '....bbbbbbby...','...bbbbybbbb...','...bbbbbbbb....','....a...a......',
+    '...a.....a.....','...a......a....',
+  ];
+  const rideColors={w:'#ffe2c4',r:'#e48087',a:'#b78773',b:'#d7a27e',y:'#efc578',e:'#4d354b'};
+  function paintRide(x,y,facing) {
+    const dot=(dx,dy,c)=>px(ctx,Math.round(x+(facing>0?dx:30-dx)),Math.round(y+dy),c);
+    for(let dx=10;dx<19;dx++)dot(dx,6,'#efc578');
+    for(const [bitmap,left,top] of [[sleigh,0,3],[deer,15,0]]) {
+      for(const [dy,row] of bitmap.entries()) for(const [dx,c] of [...row].entries()) {
+        if(c!=='.')dot(left+dx,top+dy,rideColors[c]);
+      }
+    }
+  }
+  function firework(x,y,u,color) {
+    if(u<0||u>=1)return;
+    const radius=1+8*smooth(u);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,r=radius*(i%2?.87:1);
+      ctx.globalAlpha=1-u*.82;
+      px(ctx,Math.round(x+Math.cos(a)*r),Math.round(y+Math.sin(a)*r+u*2),color);
+      if(i%2===0&&u<.75){
+        ctx.globalAlpha=(1-u)*.48;
+        px(ctx,Math.round(x+Math.cos(a)*(r-1.8)),Math.round(y+Math.sin(a)*(r-1.8)+u*2),color);
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+  function paintReward(elapsed) {
+    ctx.drawImage(complete,0,0);
+    paintEnergy(ctx);
+    const throwAt=3040, windup=170, air=505;
+    const charge=clamp((elapsed-throwAt)/windup);
+    const flight=(elapsed-throwAt-windup)/air;
+    paintCharacter(ctx,0,{side:1,lift:flight>=0?1-smooth(flight/.52):smooth(charge),released:flight>=0});
+    firework(28,8,(elapsed-50)/1050,'#f8cd83');
+    firework(53,7,(elapsed-380)/1080,'#e9a9e7');
+    firework(71,10,(elapsed-670)/960,'#addfc7');
+    if(elapsed>=900&&elapsed<2030){
+      const u=(elapsed-900)/1130;
+      paintRide(-32+140*u,2+2*Math.sin(u*Math.PI),1);
+    }
+    if(elapsed>=2070&&elapsed<3130){
+      const u=(elapsed-2070)/1060;
+      paintRide(107-141*u,4-2*Math.sin(u*Math.PI),-1);
+    }
+    if(flight>=0&&flight<1){
+      const x=93+8*flight,y=15-11*flight-19*flight*(1-flight);
+      const blend=smooth((flight-.35)/.55);
+      ctx.globalAlpha=1-blend;
+      throwWeight(ctx,x,y,flight*Math.PI*2,1-.45*blend);
+      ctx.globalAlpha=blend;
+      paintStar(ctx,x,y);
+      ctx.globalAlpha=1;
+    }else if(flight>=1)paintStar(ctx,101,4);
+  }
+  function finishReward() {
+    cancelAnimationFrame(rewardRaf); clearTimeout(rewardTimer);
+    rewardRaf=rewardTimer=0;
+    rewarding=false; starlit=true; tossedWeight=1;
+    setEnergy(0); draw(0);
+  }
+  function showStillReward() {
+    ctx.drawImage(complete,0,0);
+    paintEnergy(ctx); paintCharacter(ctx,0);
+    firework(19,8,.65,'#f8cd83'); firework(57,7,.63,'#e9a9e7');
+    paintRide(28,4,1); paintStar(ctx,101,4);
+    rewardTimer=setTimeout(finishReward,1450);
+  }
+  function playReward() {
+    if(rewarding||document.hidden)return;
+    rewarding=true;
+    if(reduced.matches){showStillReward();return;}
+    let start;
+    function advance(now) {
+      start??=now;
+      const elapsed=now-start;
+      if(elapsed>=4090){finishReward();return;}
+      paintReward(elapsed);
+      rewardRaf=requestAnimationFrame(advance);
+    }
+    rewardRaf=requestAnimationFrame(advance);
   }
   function setPose(index) {
     if (index !== drawn) { draw(index); drawn = index; }
@@ -231,9 +341,11 @@ if (ctx) {
       setPose(reduced.matches ? (phase < .7 ? 3 : 0) : Math.min(6,Math.floor(phase*7)));
     }
     raf = pending.length ? requestAnimationFrame(tick) : 0;
+    if(!raf&&energy===ENERGY_MAX)playReward();
   }
   function updateLabel() {
     const zh=document.documentElement.lang.startsWith('zh');
+    meter.setAttribute('aria-label',zh?'累積能量':'Energy');
     const names=zh?['二頭彎舉','三頭伸展','深蹲']:['Arms','Triceps','Squat'];
     choiceGroup.setAttribute('aria-label',zh?'選擇訓練動作':'Choose exercise');
     for(const choice of choices){
@@ -248,13 +360,15 @@ if (ctx) {
     updateLabel();
   });
   button.addEventListener('click',()=>{
+    if(rewarding||energy>=ENERGY_MAX)return;
     finishIntro();
-    tossedWeight=false;
+    setEnergy(energy+1);
+    tossedWeight=0;
     const now=performance.now();
     cadence=Math.max(90,Math.min(330,now-lastTap));
     lastTap=now;
     pending.push(selected);
-    if(raf) return;
+    if(raf){draw(drawn);return;}
     move=pending[0];
     phase=reduced.matches?0:.15;
     setPose(reduced.matches?3:1);
@@ -262,7 +376,8 @@ if (ctx) {
     raf=requestAnimationFrame(tick);
   });
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden){playIntro();return;}
+    if(!document.hidden){playIntro();if(energy===ENERGY_MAX&&!raf)playReward();return;}
+    if(rewarding)finishReward();
     if(introRaf)finishIntro();
     cancelAnimationFrame(raf);
     pending.length=0;
@@ -270,7 +385,15 @@ if (ctx) {
     setPose(0);
   });
   new MutationObserver(updateLabel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  reduced.addEventListener('change',event=>{if(event.matches)finishIntro();});
+  reduced.addEventListener('change',event=>{
+    if(!event.matches)return;
+    finishIntro();
+    if(rewarding&&rewardRaf){
+      cancelAnimationFrame(rewardRaf);
+      rewardRaf=0;
+      showStillReward();
+    }
+  });
   updateLabel(); draw(0); board.hidden=false; board.closest('.hero-copy').classList.add('led-ready');
   if(reduced.matches)introPending=false;
   playIntro();
