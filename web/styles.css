@@ -192,10 +192,6 @@
 .hero-led .led-lifter:hover:not(:disabled),.hero-led .led-lifter:active{background:transparent}
 @media(hover:hover) and (pointer:fine){.hero-led .led-lifter:hover:not(:disabled){background:#c6abf313}}
 .hero-led .led-lifter:focus-visible{outline:2px solid #e4c6fc;outline-offset:-3px}
-@media(min-width:761px){
-  .hero .live-card{display:flex;flex-direction:column;justify-content:center}
-  .hero #refresh-live{align-self:flex-start}
-}
 @media(max-width:760px){
   .hero{grid-template-areas:"board" "tagline" "live"}
   .hero .live-card{margin-top:20px}
@@ -217,19 +213,19 @@
 @media(min-width:1101px){.hero{column-gap:36px}}
 
 .led-energy-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.live-card .live-refresh,.live-card .live-refresh:hover:not(:disabled){display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;color:var(--purple);background:transparent;touch-action:manipulation;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.live-card .live-refresh,.live-card .live-refresh:hover:not(:disabled){display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;color:var(--purple);background:#e5d8f2;touch-action:manipulation;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
 .live-card .live-refresh svg{width:18px;height:18px}
-@media(hover:hover) and (pointer:fine){.live-card .live-refresh:hover:not(:disabled){background:#e3d6ee}}
+@media(hover:hover) and (pointer:fine){.live-card .live-refresh:hover:not(:disabled){background:#dac9ec}}
 
 /* Keep occupancy dominant and the weather forecast compact. */
-.hero .live-card {padding:19px 23px 16px}
-.live-card .live-reading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 1px}
+.hero .live-card {display:flex;flex-direction:column;padding:19px 23px 16px}
+.live-card .live-reading {display:flex;align-items:center;justify-content:flex-start;gap:10px;margin:8px 0 1px}
 .live-card .live-number {float:none;min-width:0;margin:0;gap:8px}
 .live-card .live-number strong {font-size:clamp(3.55rem,5vw,4.65rem);line-height:1.03}
 .live-card .live-reading .live-refresh {align-self:center;flex:none}
 .live-card #live-message {margin:4px 0 0}
 .live-forecast {border-top:1px solid #d7cbe3;margin-top:10px;padding-top:6px}
-.live-forecast-heading {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.live-forecast-heading {display:flex;align-items:baseline;justify-content:flex-start;gap:8px}
 .live-forecast-heading h3 {font-size:.76rem;letter-spacing:0;font-weight:700}
 .live-weather-source {font-size:.66rem;white-space:nowrap;text-underline-offset:2px}
 .live-weather-ranges {padding:0;margin:3px 0 0;list-style:none;color:#5e496f;font-size:.73rem;line-height:1.4;font-variant-numeric:tabular-nums}
@@ -238,7 +234,7 @@
 .live-weather-ranges li time {color:var(--muted)}
 .live-weather-ranges strong {font-weight:650;color:var(--ink)}
 .live-card #live-weather-note {margin:3px 0 0;font-size:.71rem}
-.live-card #live-time {font-size:.71rem;line-height:1.35;margin:9px 0 0}
+.live-card #live-time {font-size:.71rem;line-height:1.35;margin:auto 0 0;padding-top:12px}
 
 /* Keep export actions beside headings on wide screens, below the content on phones. */
 @media(min-width:761px){
