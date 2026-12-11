@@ -5,7 +5,7 @@ const ctx = canvas?.getContext('2d', { alpha: false });
 if (ctx) {
   const W = 106, H = 36, S = 4;
   const C = { bg: '#211831', dim: '#302442', low: '#534365', title: '#dfbef8', shade: '#8b67b3',
-    skin: '#bef4e7', deep: '#6cc7bf', tee: '#a18ad8', teeDark: '#7661a9', shoe: '#e4d1f4', weight: '#eec582' };
+    skin: '#debea8', deep: '#b68d7c', tee: '#a18ad8', teeDark: '#7661a9', shoe: '#e4d1f4', weight: '#eec582' };
   const glyphs = [
     ['1','0','1','1','1','1','1'], ['000','000','000','111','000','000','000'],
     ['01110','11001','11000','11011','11001','11001','01110'],
@@ -13,15 +13,15 @@ if (ctx) {
     ['1100011','1110111','1111111','1101011','1100011','1100011','1100011'],
   ];
   const button = board.querySelector('.led-lifter');
-  const toggle = board.querySelector('.led-motion');
-  const status = board.querySelector('.led-status');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const spriteFrames = [
-    [[7,23],[5,19],[7,15],[8,13],[7,15],[5,19]],
-    [[7,15],[9,10],[10,5],[10,4],[10,5],[9,10]],
-    [[8,13],[9,12],[9,12],[8,13]],
+  // One cycle per tap: curl, shoulder press, squat.
+  // Each cycle shares the same neutral first and last poses.
+  const frames = [
+    [[7,23],[5,19],[7,15],[8,13],[7,15],[5,19],[7,23]],
+    [[7,23],[8,15],[9,9],[10,3],[9,9],[8,15],[7,23]],
+    [[7,23],[7,19],[7,16],[7,15],[7,16],[7,19],[7,23]],
   ];
-  let mode = 0, frame = -1, motion = !reduced.matches, visible = true, timer;
+  let pending = 0, raf = 0, phase = 0, previousTick = 0, lastTap = -Infinity, cadence = 330, drawn = 0, move = 0;
   const backing = document.createElement('canvas');
   backing.width = W * S; backing.height = H * S;
   const base = backing.getContext('2d');
@@ -46,58 +46,69 @@ if (ctx) {
     x += glyph[0].length*2+(i===0?3:2);
   }
   block(base,7,29,44,1,C.low); block(base,7,29,16,1,C.shade);
-  for(let i=0;i<3;i++) px(base,8+i*3,6,i===0?C.deep:C.low);
+  for(let i=0;i<3;i++) px(base,8+i*3,6,i===0?'#6cc7bf':C.low);
   block(base,64,6,1,24,C.low); block(base,73,31,25,1,C.low);
 
   function draw(index = 0) {
     ctx.drawImage(backing,0,0);
     const X=85,Y=3;
-    const b=(x,y,w,h,c)=>block(ctx,X+x,Y+y,w,h,c);
-    const l=(x,y,x2,y2,c)=>line(X+x,Y+y,X+x2,Y+y2,c);
-    const [side, handY] = spriteFrames[mode][index % spriteFrames[mode].length];
+    const bend=Math.min(index,6-index);
+    const depth=move===2?[0,1,3,5][bend]:0;
+    const b=(x,y,w,h,c)=>block(ctx,X+x,Y+y+depth,w,h,c);
+    const l=(x,y,x2,y2,c)=>line(X+x,Y+y+depth,X+x2,Y+y2+depth,c);
+    const [side, handY] = frames[move][index];
     b(-3,6,7,1,C.deep); b(-4,7,9,6,C.skin); b(-2,13,5,2,C.deep);
     b(-2,9,1,1,C.bg); b(2,9,1,1,C.bg); b(0,11,2,1,C.deep);
-    l(-3,22,-4,26,C.teeDark); l(3,22,4,26,C.teeDark);
-    b(-6,26,5,2,C.shoe); b(3,26,5,2,C.shoe);
     for(const s of [-1,1]) {
-      const elbowX=s*(mode===0?7:8), elbowY=mode===1?14:19, handX=s*side;
+      const ankle=s*4, knee=s*(4+depth*.6);
+      line(X+s*3,Y+22+depth,X+Math.round(knee),Y+24,C.teeDark);
+      line(X+Math.round(knee),Y+24,X+ankle,Y+26,C.teeDark);
+      block(ctx,X+(s<0?-6:3),Y+26,5,2,C.shoe);
+      const elbowX=s*(7+(move===1&&bend?1:0)), elbowY=19-(move===1?bend*3:0), handX=s*side;
       l(s*4,15,elbowX,elbowY,C.deep); l(elbowX,elbowY,handX,handY,C.skin);
-      if(mode!==2) {
-        b(handX-3,handY,7,1,C.weight);
-        b(handX-3,handY-1,2,3,C.weight); b(handX+2,handY-1,2,3,C.weight);
-      } else { b(handX,handY-1,2,2,C.skin); }
+      b(handX-3,handY,7,1,C.weight);
+      b(handX-3,handY-1,2,3,C.weight); b(handX+2,handY-1,2,3,C.weight);
     }
     b(-4,15,10,2,C.tee); b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,2,5,C.shoe);
-    if(mode===2) {
-      for (const [sx,sy] of [[-11,7],[11,6],[0,index%2?1:0]]) {
-        b(sx-1,sy,3,1,C.weight); b(sx,sy-1,1,3,C.weight);
-      }
+  }
+  function setPose(index) {
+    if (index !== drawn) { draw(index); drawn = index; }
+  }
+  function tick(now) {
+    const duration = Math.min(cadence, pending > 1 ? 190 : 330);
+    phase += Math.max(0, Math.min(now - previousTick, 34)) / duration;
+    previousTick = now;
+    if (phase >= 1) {
+      pending--;
+      setPose(0);
+      move=(move+1)%frames.length;
+      phase = 0;
+    } else {
+      setPose(reduced.matches ? (phase < .7 ? 3 : 0) : Math.min(6,Math.floor(phase*7)));
     }
-  }
-  function schedule() {
-    clearInterval(timer);
-    if(!motion || !visible || document.hidden) return;
-    timer=setInterval(()=>{frame=(frame+1)%spriteFrames[mode].length;draw(frame);},mode===2?450:220);
-  }
-  function setMotion(value) {
-    motion=value; toggle.setAttribute('aria-pressed',String(!motion)); schedule();
+    raf = pending ? requestAnimationFrame(tick) : 0;
   }
   function updateLabel() {
     const zh=document.documentElement.lang.startsWith('zh');
-    button.setAttribute('aria-label',zh?'切換像素小人的動作':'Change the pixel lifter’s move');
-    toggle.setAttribute('aria-label',zh?'暫停動畫':'Pause animation');
+    button.setAttribute('aria-label',zh?'做一次訓練動作':'Do one exercise rep');
   }
   button.addEventListener('click',()=>{
-    mode=(mode+1)%spriteFrames.length;
-    frame=mode===2?0:2;
-    draw(frame); schedule();
-    const zh=document.documentElement.lang.startsWith('zh');
-    status.textContent=(zh?['啞鈴彎舉','啞鈴肩推','小人秀肌肉']:['Dumbbell curls','Overhead press','Victory flex'])[mode];
+    const now=performance.now();
+    cadence=Math.max(90,Math.min(330,now-lastTap));
+    lastTap=now;
+    pending++;
+    if(raf) return;
+    phase=reduced.matches?0:.15;
+    setPose(reduced.matches?3:1);
+    previousTick=now;
+    raf=requestAnimationFrame(tick);
   });
-  toggle.addEventListener('click',()=>setMotion(!motion));
-  reduced.addEventListener('change',event=>setMotion(!event.matches));
-  document.addEventListener('visibilitychange',schedule);
-  if('IntersectionObserver' in window) new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule();}).observe(board);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)return;
+    cancelAnimationFrame(raf);
+    pending=raf=0;
+    setPose(0);
+  });
   new MutationObserver(updateLabel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  updateLabel(); draw(0); board.hidden=false; board.closest('.hero-copy').classList.add('led-ready'); setMotion(motion);
+  updateLabel(); draw(0); board.hidden=false; board.closest('.hero-copy').classList.add('led-ready');
 }
