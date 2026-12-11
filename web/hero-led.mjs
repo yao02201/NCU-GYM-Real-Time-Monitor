@@ -226,13 +226,10 @@ if (ctx) {
     meter.setAttribute('aria-valuenow',String(value));
   }
   function paintEnergy(g) {
-    const left=7*S, top=29*S+1, width=43*S, height=3;
-    g.fillStyle=C.low;
-    g.fillRect(left,top,width,height);
-    if(energy){
-      g.fillStyle=energy===ENERGY_MAX?'#f5cb8a':'#d0a5f4';
-      g.fillRect(left,top,Math.round(width*energy/ENERGY_MAX),height);
-    }
+    // One unbroken row in the same square pixel grid as the wordmark.
+    const width=43,lit=Math.round(width*energy/ENERGY_MAX);
+    const fill=energy===ENERGY_MAX?'#f5cb8a':'#d0a5f4';
+    for(let i=0;i<width;i++)px(g,7+i,29,i<lit?fill:C.low);
   }
   function paintStar(g,x,y) {
     x=Math.round(x); y=Math.round(y);
