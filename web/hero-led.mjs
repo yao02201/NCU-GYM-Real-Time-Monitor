@@ -24,6 +24,7 @@ if (ctx) {
     [[7,23],[7,19],[7,16],[7,15],[7,16],[7,19],[7,23]],
   ];
   const pending = [];
+  let introRaf = 0;
   let raf = 0, phase = 0, previousTick = 0, lastTap = -Infinity, cadence = 330, drawn = 0, selected = 0, move = 0;
   const backing = document.createElement('canvas');
   backing.width = W * S; backing.height = H * S;
@@ -32,22 +33,23 @@ if (ctx) {
   function block(g, x, y, width, height, color) {
     for (let j=0; j<height; j++) for (let i=0; i<width; i++) px(g,x+i,y+j,color);
   }
-  function line(x,y,x2,y2,color,thickness = 2) {
+  function line(g,x,y,x2,y2,color,thickness = 2) {
     const n=Math.max(Math.abs(x2-x),Math.abs(y2-y),1);
-    for(let i=0;i<=n;i++) block(ctx,Math.round(x+(x2-x)*i/n),Math.round(y+(y2-y)*i/n),thickness,thickness,color);
+    for(let i=0;i<=n;i++) block(g,Math.round(x+(x2-x)*i/n),Math.round(y+(y2-y)*i/n),thickness,thickness,color);
   }
-  function letter(glyph,x,y,color) {
+  function letter(g,glyph,x,y,color) {
     glyph.forEach((row, iy) => [...row].forEach((cell,ix) => {
-      if(cell==='1') block(base,x+ix*2,y+iy*2,2,2,color);
+      if(cell==='1') block(g,x+ix*2,y+iy*2,2,2,color);
     }));
   }
   base.fillStyle = C.bg; base.fillRect(0,0,W*S,H*S);
   block(base,0,0,W,H,C.dim);
   let x=7;
-  for(const [i, glyph] of glyphs.entries()) {
-    letter(glyph,x+1,13,C.shade); letter(glyph,x,12,C.title);
-    x += glyph[0].length*2+(i===0?3:2);
-  }
+  const titles=glyphs.map((glyph,i)=>{
+    const position=x;
+    x+=glyph[0].length*2+(i===0?3:2);
+    return {glyph,x:position};
+  });
   block(base,7,29,44,1,C.low); block(base,7,29,16,1,C.shade);
   for(let i=0;i<3;i++) px(base,8+i*3,6,i===0?'#6cc7bf':C.low);
   block(base,64,6,1,24,C.low); block(base,73,31,25,1,C.low);
@@ -55,13 +57,12 @@ if (ctx) {
   block(base,72,8,3,1,C.evergreen); block(base,73,7,1,3,C.evergreen);
   block(base,97,7,3,1,C.weight); block(base,98,6,1,3,C.weight);
 
-  function draw(index = 0) {
-    ctx.drawImage(backing,0,0);
+  function paintCharacter(g,index) {
     const X=85,Y=3;
     const bend=Math.min(index,6-index);
     const depth=move===2?[0,1,3,5][bend]:0;
-    const b=(x,y,w,h,c)=>block(ctx,X+x,Y+y+depth,w,h,c);
-    const l=(x,y,x2,y2,c)=>line(X+x,Y+y+depth,X+x2,Y+y2+depth,c);
+    const b=(x,y,w,h,c)=>block(g,X+x,Y+y+depth,w,h,c);
+    const l=(x,y,x2,y2,c)=>line(g,X+x,Y+y+depth,X+x2,Y+y2+depth,c);
     const [side, handY] = frames[move][index];
     b(-4,7,9,6,C.skin); b(-2,13,5,2,C.deep);
     b(-4,4,9,2,C.hat); b(-3,3,7,1,C.hatLight); b(-2,2,6,1,C.hatLight); b(0,1,4,1,C.hatLight);
@@ -69,15 +70,89 @@ if (ctx) {
     b(-2,9,1,1,C.bg); b(2,9,1,1,C.bg); b(-3,11,1,1,C.blush); b(3,11,1,1,C.blush); b(0,11,1,1,C.deep);
     for(const s of [-1,1]) {
       const ankle=s*4, knee=s*(4+depth*.6);
-      line(X+s*3,Y+22+depth,X+Math.round(knee),Y+24,C.teeDark);
-      line(X+Math.round(knee),Y+24,X+ankle,Y+26,C.teeDark);
-      block(ctx,X+(s<0?-6:3),Y+26,5,2,C.shoe);
+      line(g,X+s*3,Y+22+depth,X+Math.round(knee),Y+24,C.teeDark);
+      line(g,X+Math.round(knee),Y+24,X+ankle,Y+26,C.teeDark);
+      block(g,X+(s<0?-6:3),Y+26,5,2,C.shoe);
       const elbowX=s*(7+(move===1&&bend?1:0)), elbowY=move===1&&bend?(bend===1?13:8):19, handX=s*side;
       l(s*4,15,elbowX,elbowY,C.sleeve); l(elbowX,elbowY,handX,handY,C.skin);
       b(handX-3,handY,7,1,C.weight);
       b(handX-3,handY-1,2,3,C.weight); b(handX+2,handY-1,2,3,C.weight);
     }
     b(-4,15,10,2,C.tee); b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,1,5,C.trim); b(-2,21,6,1,C.teeDark); b(0,21,2,1,C.weight);
+  }
+  function clamp(value) {return Math.max(0,Math.min(1,value));}
+  function smooth(value) {const t=clamp(value);return t*t*(3-2*t);}
+  function paintTitle(g,front=99) {
+    for (const [i,part] of titles.entries()) {
+      // The runner leaves each letter lit once it passes its left edge.
+      const alpha=smooth((front-part.x-(i===0?3:0))/4);
+      if (!alpha) continue;
+      g.globalAlpha=alpha;
+      letter(g,part.glyph,part.x+1,13,C.shade);
+      letter(g,part.glyph,part.x,12,C.title);
+    }
+    g.globalAlpha=1;
+  }
+  const complete=backing.cloneNode();
+  const completeCtx=complete.getContext('2d');
+  completeCtx.drawImage(backing,0,0);
+  paintTitle(completeCtx);
+  function draw(index=0) {
+    ctx.drawImage(complete,0,0);
+    paintCharacter(ctx,index);
+  }
+  function collectCharacterPixels() {
+    const sprite=backing.cloneNode();
+    const g=sprite.getContext('2d');
+    paintCharacter(g,0);
+    const {data}=g.getImageData(0,0,W*S,H*S);
+    const pixels=[];
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++) {
+      const index=(y*S*W*S+x*S)*4;
+      if(data[index+3])pixels.push([x-85,y-19,`rgb(${data[index]},${data[index+1]},${data[index+2]})`]);
+    }
+    return pixels;
+  }
+  function playIntro() {
+    if(reduced.matches||document.hidden){draw(0);return;}
+    const pixels=collectCharacterPixels();
+    const start=performance.now(), duration=1450;
+    function show(progress) {
+      ctx.drawImage(backing,0,0);
+      const x=7+78*progress;
+      const bounce=Math.abs(Math.sin(progress*Math.PI*6))*2*(1-progress);
+      const y=19-bounce;
+      const blend=smooth((progress-.40)/.55);
+      paintTitle(ctx,x);
+      if(blend<1){
+        ctx.globalAlpha=1-blend;
+        letter(ctx,glyphs[0],Math.round(x),Math.round(y)-7,C.title);
+      }
+      if(blend>0){
+        const growing=new Map(), spread=.24+.76*blend, rise=.61+.39*blend;
+        for(const [dx,dy,color] of pixels){
+          const col=Math.round(x+dx*spread),row=Math.round(y+dy*rise);
+          growing.set(row*W+col,color);
+        }
+        ctx.globalAlpha=blend;
+        for(const [key,color] of growing)px(ctx,key%W,Math.floor(key/W),color);
+      }
+      ctx.globalAlpha=1;
+    }
+    show(0);
+    function advance(now) {
+      const progress=clamp((now-start)/duration);
+      if(progress===1){introRaf=0;draw(0);return;}
+      show(progress);
+      introRaf=requestAnimationFrame(advance);
+    }
+    introRaf=requestAnimationFrame(advance);
+  }
+  function finishIntro() {
+    if(!introRaf)return;
+    cancelAnimationFrame(introRaf);
+    introRaf=0;
+    draw(0);
   }
   function setPose(index) {
     if (index !== drawn) { draw(index); drawn = index; }
@@ -112,6 +187,7 @@ if (ctx) {
     updateLabel();
   });
   button.addEventListener('click',()=>{
+    finishIntro();
     const now=performance.now();
     cadence=Math.max(90,Math.min(330,now-lastTap));
     lastTap=now;
@@ -125,11 +201,13 @@ if (ctx) {
   });
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden)return;
+    finishIntro();
     cancelAnimationFrame(raf);
     pending.length=0;
     raf=0;
     setPose(0);
   });
   new MutationObserver(updateLabel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  updateLabel(); draw(0); board.hidden=false; board.closest('.hero-copy').classList.add('led-ready');
+  reduced.addEventListener('change',event=>{if(event.matches)finishIntro();});
+  updateLabel(); playIntro(); board.hidden=false; board.closest('.hero-copy').classList.add('led-ready');
 }
