@@ -284,3 +284,14 @@
   #explore .advanced-filters {width:100%;min-width:0}
   #explore .advanced-filters summary {min-height:44px;padding-block:12px;line-height:20px;margin-bottom:0}
 }
+
+/* One compact strip connects the three results to the date filters. */
+#explore #notice:empty {display:none}
+#explore #summary {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  margin-top:10px;padding:12px 10px;border-radius:12px;background:#f0eef1;
+}
+#explore #summary > div {display:grid;align-content:start;gap:4px;min-width:0;text-align:center}
+#explore #summary strong {font-variant-numeric:tabular-nums;line-height:1.15}
+#explore #summary span {max-width:none;line-height:1.35}
+@media(max-width:760px){#explore #summary strong {font-size:clamp(1.18rem,5.8vw,1.5rem)}}
