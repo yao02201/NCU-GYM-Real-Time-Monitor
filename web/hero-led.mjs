@@ -511,7 +511,7 @@ if (ctx) {
   function updateLabel() {
     const zh=document.documentElement.lang.startsWith('zh');
     meter.setAttribute('aria-label',zh?'累積能量':'Energy');
-    const names=zh?['二頭彎舉','飛鳥側平舉','深蹲']:['Arms','Shoulder','Squat'];
+    const names=zh?['二頭彎舉','飛鳥側平舉','深蹲']:['Arms','Shoulders','Squat'];
     choiceGroup.setAttribute('aria-label',zh?'選擇訓練動作':'Choose exercise');
     for(const choice of choices){
       const idx=Number(choice.dataset.ledExercise);
