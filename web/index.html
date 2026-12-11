@@ -9,7 +9,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
   <link rel="stylesheet" href="styles.css?v=20261211-cwa">
-  <script type="module" src="app.mjs?v=20261211-cwa"></script>
+  <script type="module" src="app.mjs?v=20261211-calendar"></script>
   <script type="module" src="hero-led.mjs?v=20261211-led-encore"></script>
 </head>
 <body>
@@ -60,7 +60,7 @@
       <div class="section-heading"><h2 id="explore-title" data-i18n="exploreTitle">Statistical period settings</h2><button id="download-range" type="button" class="secondary" disabled data-i18n="downloadCSV">Download CSV</button></div>
       <form id="filters" class="filters">
         <fieldset class="period-fields" aria-label="Statistical period" data-i18n-aria="statisticalPeriod"><div class="period-inputs"><label><span data-i18n="from">From</span><input id="date-from" type="date" required disabled></label><label><span data-i18n="to">To</span><input id="date-to" type="date" required disabled></label></div></fieldset>
-        <label><span data-i18n="comfortLimit">Comfort limit</span> <span class="label-unit">(<span data-i18n="people">people</span>)</span><input id="threshold" type="number" min="0" max="500" step="1" value="40" required></label>
+        <label><span data-i18n="comfortLimit">Max people</span><input id="threshold" type="number" min="0" max="500" step="1" value="40" required></label>
         <label><span data-i18n="workoutTime">Workout time</span><select id="workout-time"><option value="60" data-i18n="oneHour">1 hr</option><option value="120" data-i18n="twoHours">2 hr</option></select></label>
         <fieldset class="preset-field"><legend data-i18n="lookbackTitle">Look back from today</legend><div class="presets" role="group" aria-label="Date range shortcuts" data-i18n-aria="shortcuts"><button type="button" data-range="7" data-i18n="days7">7 days</button><button type="button" data-range="30" data-i18n="days30">30 days</button><button type="button" data-range="all" data-i18n="allData">All data</button></div></fieldset>
       </form>

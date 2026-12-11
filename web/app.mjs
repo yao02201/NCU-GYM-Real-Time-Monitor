@@ -1,5 +1,5 @@
 import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-cwa';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-calendar';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
 import {LiveClient} from './live.mjs?v=20261211-stable-live';
 
@@ -259,8 +259,11 @@ async function updateRange() {
     $('stat-days').textContent=formatNumber(days.length);
     $('stat-readings').textContent=formatNumber(result.observations);
     $('stat-coverage').textContent=selectedCoverage(days,from,to);
-    $('notice').textContent=dates.length?t('rangeSummary',{from,to,days:dates.length})+(result.best.every(v=>!v)?` · ${t('noHours')}`:''):t('noRange');
-    if(result.excluded)$('notice').textContent+=` · ${t('excludedSummary',{count:formatNumber(result.excluded)})}`;
+    const notes=[];
+    if(!dates.length)notes.push(t('noRange'));
+    else if(result.best.every(v=>!v))notes.push(t('noHours'));
+    if(result.excluded)notes.push(t('excludedSummary',{count:formatNumber(result.excluded)}));
+    $('notice').textContent=notes.join(' · ');
     renderWorkoutCopy();
     renderHeatmap(); renderAverage(); renderDailyChart();
     $('download-range').disabled=!days.length;
