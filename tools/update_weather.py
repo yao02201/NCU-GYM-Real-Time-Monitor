@@ -45,7 +45,7 @@ def read_forecast(key):
         # Public, low-volume API resource advertised by the government catalog.
         # Resolve the listed URL at run time rather than copying its access string.
         catalog = CatalogLinks()
-        page = subprocess.run(["curl","-fsS","--max-time","12","--max-filesize","2500000",CATALOG],
+        page = subprocess.run(["curl","-fsS","--max-time","12","--retry","1","--retry-max-time","18","--max-filesize","2500000",CATALOG],
                               check=True, capture_output=True).stdout
         catalog.feed(page.decode("utf-8"))
         if not catalog.api:
@@ -83,6 +83,16 @@ def normalize(payload, now=None):
         if entry.get("ElementValue"):
             interval = stamp(entry["StartTime"]), stamp(entry["EndTime"])
             rain[interval] = number(entry["ElementValue"][0].get("ProbabilityOfPrecipitation"), 0, 100)
+    # Keep only actual hourly source values. The later part of the same
+    # temperature series shifts to 3-hour steps; never fill those gaps.
+    time_steps = sorted(temperatures)
+    one_hour = timedelta(hours=1)
+    hours = []
+    for i, at in enumerate(time_steps):
+        prior = i > 0 and at - time_steps[i - 1] == one_hour
+        following = i + 1 < len(time_steps) and time_steps[i + 1] - at == one_hour
+        if (prior or following) and at + one_hour > now and temperatures[at] is not None:
+            hours.append({"at":at.isoformat(), "temp":temperatures[at]})
     periods = []
     for entry in fields.get("天氣現象", []):
         if not entry.get("ElementValue"):
@@ -97,7 +107,7 @@ def normalize(payload, now=None):
     periods.sort(key=lambda row: row["start"])
     if not periods or stamp(periods[0]["start"]) > now + timedelta(hours=8):
         raise ValueError("No near-term Zhongli forecast")
-    return {"location":"中壢區", "source":"CWA F-D0047-005", "periods":periods}
+    return {"location":"中壢區", "source":"CWA F-D0047-005", "hours":hours, "periods":periods}
 
 def main():
     fresh = False

@@ -21,6 +21,14 @@ class WeatherTest(unittest.TestCase):
         self.assertEqual(got["location"],"中壢區")
         self.assertEqual((got["periods"][0]["temp"],got["periods"][0]["rain"],got["periods"][0]["code"]),(19,0,7))
 
+    def test_only_actual_hourly_points_use_hourly_slots(self):
+        data = payload()
+        series = data["records"]["Locations"][0]["Location"][1]["WeatherElement"][0]["Time"]
+        for hour in (19, 20, 23):
+            series.append({"DataTime":f"2026-12-11T{hour}:00:00+08:00","ElementValue":[{"Temperature":"18"}]})
+        out = normalize(data,datetime.fromisoformat("2026-12-11T17:44:00+08:00"))
+        self.assertEqual([r["at"][11:13] for r in out["hours"]], ["18","19","20"])
+
     def test_expired_forecast_is_not_published(self):
         with self.assertRaises(ValueError):
             normalize(payload(),datetime.fromisoformat("2026-12-11T21:00:00+08:00"))

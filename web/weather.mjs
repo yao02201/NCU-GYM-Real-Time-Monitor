@@ -1,10 +1,20 @@
 // Keep only non-expired forecast periods near the current time, never observations.
 const hour=3600000;
-export function forecastPeriods(payload,now=Date.now()){
+export function hourlyTemps(payload,now=Date.now()){
+  if(payload?.location!=='中壢區'||!Array.isArray(payload.hours))return [];
+  const floor=Math.floor(now/hour)*hour;
+  return payload.hours.filter(point=>{
+    const at=Date.parse(point?.at);
+    return at>=floor&&at<floor+6*hour&&Number.isFinite(point.temp);
+  }).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).slice(0,3);
+}
+export function forecastPeriods(payload,now=Date.now(),hours=[]){
   if(payload?.location!=='中壢區'||!Array.isArray(payload.periods))return [];
   return payload.periods.filter(period=>{
     const start=Date.parse(period?.start),end=Date.parse(period?.end);
-    return end>now&&start<=now+9*hour&&end>start;
+    if(!(end>now&&end>start))return false;
+    if(!hours.length)return start<=now+9*hour;
+    return hours.some(({at})=>{const t=Date.parse(at);return t>=start&&t<end;});
   }).sort((a,b)=>Date.parse(a.start)-Date.parse(b.start)).slice(0,2);
 }
 export function englishWeather(code,zh){

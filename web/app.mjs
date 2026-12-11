@@ -1,9 +1,9 @@
 import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-calendar';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-hourly-weather';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
 import {LiveClient} from './live.mjs?v=20261211-stable-live';
 
-import {forecastPeriods, englishWeather} from './weather.mjs?v=20261211-cwa';
+import {forecastPeriods, hourlyTemps, englishWeather} from './weather.mjs?v=20261211-hourly-weather';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#9E3F55','#B65A31','#907014','#397552','#32788D','#484C9C','#83518C'];
@@ -440,17 +440,25 @@ let forecast, weatherLoading=true, weatherBusy=false;
 const weatherTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function renderWeather(){
   $('live-weather-source').href=`https://www.cwa.gov.tw/V8/${language==='zh'?'C':'E'}/W/Town/Town.html?TID=68000020`;
-  const periods=forecastPeriods(forecast);
-  const list=$('live-weather-periods'), note=$('live-weather-note');
-  list.replaceChildren(...periods.map(({start,end,temp,rain,weather,code})=>{
-    const li=text('li',''), time=text('time',`${weatherTime.format(new Date(start))}–${weatherTime.format(new Date(end))}`);
-    time.dateTime=start;
-    const desc=language==='zh'?weather:englishWeather(code,weather);
-    li.append(time,text('strong',temp===null?'—':`${temp}°C`),document.createTextNode(desc),text('span',rain===null?t('weatherRainUnknown'):t('weatherRain',{value:rain}),'weather-rain'));
+  const now=Date.now(), hours=hourlyTemps(forecast,now), periods=forecastPeriods(forecast,now,hours);
+  const hourList=$('live-weather-hours'), rangeList=$('live-weather-periods'), note=$('live-weather-note');
+  const timeLabel=stamp=>weatherTime.format(new Date(stamp));
+  hourList.replaceChildren(...hours.map(({at,temp})=>{
+    const li=text('li',''), time=text('time',timeLabel(at));
+    time.dateTime=at;
+    li.append(time,text('strong',`${temp}°C`,'weather-temp'));
     return li;
   }));
-  list.hidden=!periods.length;note.hidden=Boolean(periods.length);
-  if(!periods.length)note.textContent=t(weatherLoading?'weatherLoading':'weatherUnavailable');
+  rangeList.replaceChildren(...periods.map(({start,end,rain,weather,code})=>{
+    const li=text('li',''), time=text('time',`${timeLabel(start)}–${timeLabel(end)}`);
+    time.dateTime=start;
+    const desc=language==='zh'?weather:englishWeather(code,weather);
+    li.append(time,text('span',desc),text('span',rain===null?t('weatherRainUnknown'):t('weatherRain',{value:rain})));
+    return li;
+  }));
+  hourList.hidden=!hours.length;rangeList.hidden=!periods.length;
+  note.hidden=Boolean(hours.length||periods.length);
+  if(!note.hidden)note.textContent=t(weatherLoading?'weatherLoading':'weatherUnavailable');
 }
 async function updateWeather(){
   if(weatherBusy)return;
