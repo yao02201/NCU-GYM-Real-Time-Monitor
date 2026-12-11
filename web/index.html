@@ -8,8 +8,9 @@
   <title>i-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211-wordmark">
+  <link rel="stylesheet" href="styles.css?v=20261211-led">
   <script type="module" src="app.mjs?v=20261211-archive-footer"></script>
+  <script type="module" src="hero-led.mjs?v=20261211-led"></script>
 </head>
 <body>
   <a class="skip-link" href="#explore" data-i18n="skip">Skip to charts</a>
@@ -23,6 +24,17 @@
       <div class="hero-copy">
         <div class="hero-wordmark">
           <h1 id="page-title">i-GYM</h1>
+          <div id="hero-led" class="hero-led" hidden>
+            <div class="led-screen">
+              <canvas width="424" height="144" aria-hidden="true"></canvas>
+              <button type="button" class="led-lifter" aria-label="Change the pixel lifter’s move"></button>
+            </div>
+            <div class="led-controls">
+              <span class="led-hint"><span lang="en">Tap the lifter</span><span lang="zh-Hant">點小人換動作</span></span>
+              <button type="button" class="led-motion" aria-label="Pause animation" aria-pressed="false"></button>
+            </div>
+            <span class="led-status" role="status"></span>
+          </div>
           <a class="hero-subtitle" href="https://github.com/yao02201/NCU-GYM-Real-Time-Monitor"><span>NCU GYM Real Time Monitor</span></a>
         </div>
         <p id="hero-tagline" class="intro" lang="zh-Hant" hidden>ㄐㄇ ?</p>
