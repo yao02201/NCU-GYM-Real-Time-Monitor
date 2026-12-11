@@ -371,8 +371,8 @@ function renderLive() {
   const badge=$('live-badge');
   badge.hidden=!offline&&status==='closed';
   badge.textContent=badge.hidden?'':t(offline?'offline':liveFetched?'sourceFetched':valid?'snapshot':'unavailable');
-  $('live-message').textContent=offline?t('liveError'):valid?(count<=30?t('gymTime'):''):status==='source_tls_error'?t('tlsError'):liveFetched?t('noCount'):t('noCurrent');
-  $('live-message').hidden=!offline&&valid&&count>30;
+  $('live-message').textContent=offline?t('liveError'):valid?(count<=30?t('gymTime'):''):status==='source_tls_error'?t('tlsError'):liveFetched?t('noCount'):'';
+  $('live-message').hidden=!$('live-message').textContent;
   $('live-time').textContent=stamp?`${t(liveFetched?'fetched':'lastChecked')} ${formatStamp(stamp)} · ${language==='zh'?'台北時間':'Taipei'}${!recent&&!liveFetched?` · ${t('stale')}`:''}`:t('noSnapshot');
   $('live-time').title=sourceWarning?t('sourceFallback'):'';
 }
