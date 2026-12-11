@@ -19,11 +19,11 @@ if (ctx) {
   const ENERGY_MAX = 23;
   let energy = 0, rewardRaf = 0, rewardTimer = 0, rewarding = false, starlit = false, rewardMove = 0, jumpPixels = null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // One cycle per tap: curl, overhead triceps extension, or squat.
+  // One cycle per tap: curl, dumbbell lateral raise, or squat.
   // Each cycle shares the same neutral first and last poses.
   const frames = [
     [[7,23],[5,19],[7,15],[8,13],[7,15],[5,19],[7,23]],
-    [[7,23],[9,14],[11,11],[10,2],[11,11],[9,14],[7,23]],
+    [[7,23],[11,22],[14,19],[15,15],[14,19],[11,22],[7,23]],
     [[7,23],[7,19],[7,16],[7,15],[7,16],[7,19],[7,23]],
   ];
   const pending = [];
@@ -80,7 +80,9 @@ if (ctx) {
       block(g,X+(s<0?-6:3),Y+26,5,2,C.shoe);
       const throwing=toss&&(toss.side==='both'||s===(toss.side??-1))?toss:null;
       const lift=throwing?.lift??0;
-      let elbowX=s*(7+(move===1&&bend?1:0)), elbowY=move===1&&bend?(bend===1?13:8):19-Math.round(3*lift);
+      const shoulderRaise=move===1&&bend>0;
+      const elbowX=s*(shoulderRaise?[7,8,9,10][bend]:7);
+      const elbowY=shoulderRaise?[19,19,17,16][bend]:19-Math.round(3*lift);
       let handX=s*side+s*Math.round(lift), handHeight=handY-Math.round(11*lift);
       l(s*4,15,elbowX,elbowY,C.sleeve); l(elbowX,elbowY,handX,handHeight,C.skin);
       if(!throwing?.released){
@@ -233,12 +235,15 @@ if (ctx) {
   ];
   function paintEnergy(g) {
     // One unbroken row in the same square pixel grid as the wordmark.
-    const width=43,lit=Math.round(width*energy/ENERGY_MAX);
+    const first=titles[0].x,last=titles.at(-1);
+    const wordmarkWidth=last.x+last.glyph[0].length*2-first;
+    const width=39,left=first+Math.floor((wordmarkWidth-width)/2);
+    const lit=Math.round(width*energy/ENERGY_MAX);
     const index=energyColors.findIndex(([count],i)=>i>0&&energy<=count);
     const [start,a]=energyColors[index-1], [end,b]=energyColors[index];
     const mix=(energy-start)/(end-start);
     const fill='rgb('+a.map((c,i)=>Math.round(c+(b[i]-c)*mix)).join(',')+')';
-    for(let i=0;i<width;i++)px(g,7+i,29,i<lit?fill:C.low);
+    for(let i=0;i<width;i++)px(g,left+i,29,i<lit?fill:C.low);
   }
   function paintStar(g,x,y) {
     x=Math.round(x); y=Math.round(y);
@@ -506,7 +511,7 @@ if (ctx) {
   function updateLabel() {
     const zh=document.documentElement.lang.startsWith('zh');
     meter.setAttribute('aria-label',zh?'累積能量':'Energy');
-    const names=zh?['二頭彎舉','三頭伸展','深蹲']:['Arms','Triceps','Squat'];
+    const names=zh?['二頭彎舉','飛鳥側平舉','深蹲']:['Arms','Shoulder','Squat'];
     choiceGroup.setAttribute('aria-label',zh?'選擇訓練動作':'Choose exercise');
     for(const choice of choices){
       const idx=Number(choice.dataset.ledExercise);
