@@ -8,9 +8,9 @@
   <title>i-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211-led-touch">
+  <link rel="stylesheet" href="styles.css?v=20261211-led-select">
   <script type="module" src="app.mjs?v=20261211-archive-footer"></script>
-  <script type="module" src="hero-led.mjs?v=20261211-led-holiday"></script>
+  <script type="module" src="hero-led.mjs?v=20261211-led-select"></script>
 </head>
 <body>
   <a class="skip-link" href="#explore" data-i18n="skip">Skip to charts</a>
@@ -27,6 +27,11 @@
           <div class="led-screen">
             <canvas width="424" height="144" aria-hidden="true"></canvas>
             <button type="button" class="led-lifter" aria-label="Do one exercise rep"></button>
+          </div>
+          <div class="led-exercises" role="group" aria-label="Choose exercise">
+            <button type="button" data-led-exercise="1" aria-pressed="false"><span>Triceps</span></button>
+            <button type="button" data-led-exercise="0" aria-pressed="true"><span>Arms</span></button>
+            <button type="button" data-led-exercise="2" aria-pressed="false"><span>Squat</span></button>
           </div>
         </div>
       </div>

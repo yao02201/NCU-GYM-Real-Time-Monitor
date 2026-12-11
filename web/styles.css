@@ -201,3 +201,11 @@
   .hero{grid-template-areas:"board" "tagline" "live"}
   .hero .live-card{margin-top:20px}
 }
+
+/* Visual chips are compact; each has a full-size touch target. */
+.led-exercises{display:flex;justify-content:flex-end;gap:3px;margin-top:4px}
+.led-exercises button,.led-exercises button:hover:not(:disabled){min-height:44px;display:grid;place-items:center;padding:0 2px;border:0;background:transparent;color:#d9c9f0;font-size:.76rem;line-height:1;touch-action:manipulation;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.led-exercises span{display:block;padding:7px 10px;border:1px solid #705d8c;border-radius:999px}
+.led-exercises button[aria-pressed="true"] span{background:#e5caf8;border-color:#e5caf8;color:#2b183b;font-weight:700}
+.led-exercises button:focus-visible{outline:2px solid #e5caf8;outline-offset:-2px}
+@media(hover:hover) and (pointer:fine){.led-exercises button[aria-pressed="false"]:hover span{background:#403152}}

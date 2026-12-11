@@ -13,15 +13,18 @@ if (ctx) {
     ['1100011','1110111','1111111','1101011','1100011','1100011','1100011'],
   ];
   const button = board.querySelector('.led-lifter');
+  const choices = [...board.querySelectorAll('[data-led-exercise]')];
+  const choiceGroup = board.querySelector('.led-exercises');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // One cycle per tap: curl, shoulder press, squat.
+  // One cycle per tap: curl, overhead triceps extension, or squat.
   // Each cycle shares the same neutral first and last poses.
   const frames = [
     [[7,23],[5,19],[7,15],[8,13],[7,15],[5,19],[7,23]],
-    [[7,23],[8,15],[9,9],[10,3],[9,9],[8,15],[7,23]],
+    [[7,23],[9,14],[11,11],[10,2],[11,11],[9,14],[7,23]],
     [[7,23],[7,19],[7,16],[7,15],[7,16],[7,19],[7,23]],
   ];
-  let pending = 0, raf = 0, phase = 0, previousTick = 0, lastTap = -Infinity, cadence = 330, drawn = 0, move = 0;
+  const pending = [];
+  let raf = 0, phase = 0, previousTick = 0, lastTap = -Infinity, cadence = 330, drawn = 0, selected = 0, move = 0;
   const backing = document.createElement('canvas');
   backing.width = W * S; backing.height = H * S;
   const base = backing.getContext('2d');
@@ -69,7 +72,7 @@ if (ctx) {
       line(X+s*3,Y+22+depth,X+Math.round(knee),Y+24,C.teeDark);
       line(X+Math.round(knee),Y+24,X+ankle,Y+26,C.teeDark);
       block(ctx,X+(s<0?-6:3),Y+26,5,2,C.shoe);
-      const elbowX=s*(7+(move===1&&bend?1:0)), elbowY=19-(move===1?bend*3:0), handX=s*side;
+      const elbowX=s*(7+(move===1&&bend?1:0)), elbowY=move===1&&bend?(bend===1?13:8):19, handX=s*side;
       l(s*4,15,elbowX,elbowY,C.sleeve); l(elbowX,elbowY,handX,handY,C.skin);
       b(handX-3,handY,7,1,C.weight);
       b(handX-3,handY-1,2,3,C.weight); b(handX+2,handY-1,2,3,C.weight);
@@ -80,29 +83,41 @@ if (ctx) {
     if (index !== drawn) { draw(index); drawn = index; }
   }
   function tick(now) {
-    const duration = Math.min(cadence, pending > 1 ? 190 : 330);
+    const duration = Math.min(cadence, pending.length > 1 ? 190 : 330);
     phase += Math.max(0, Math.min(now - previousTick, 34)) / duration;
     previousTick = now;
     if (phase >= 1) {
-      pending--;
       setPose(0);
-      move=(move+1)%frames.length;
+      pending.shift();
+      move=pending[0]??selected;
       phase = 0;
     } else {
       setPose(reduced.matches ? (phase < .7 ? 3 : 0) : Math.min(6,Math.floor(phase*7)));
     }
-    raf = pending ? requestAnimationFrame(tick) : 0;
+    raf = pending.length ? requestAnimationFrame(tick) : 0;
   }
   function updateLabel() {
     const zh=document.documentElement.lang.startsWith('zh');
-    button.setAttribute('aria-label',zh?'做一次訓練動作':'Do one exercise rep');
+    const names=zh?['二頭彎舉','三頭伸展','深蹲']:['Arms','Triceps','Squat'];
+    choiceGroup.setAttribute('aria-label',zh?'選擇訓練動作':'Choose exercise');
+    for(const choice of choices){
+      const idx=Number(choice.dataset.ledExercise);
+      choice.firstElementChild.textContent=names[idx];
+      choice.setAttribute('aria-pressed',String(idx===selected));
+    }
+    button.setAttribute('aria-label',zh?`做一次${names[selected]}`:`Do one rep: ${names[selected]}`);
   }
+  for(const choice of choices) choice.addEventListener('click',()=>{
+    selected=Number(choice.dataset.ledExercise);
+    updateLabel();
+  });
   button.addEventListener('click',()=>{
     const now=performance.now();
     cadence=Math.max(90,Math.min(330,now-lastTap));
     lastTap=now;
-    pending++;
+    pending.push(selected);
     if(raf) return;
+    move=pending[0];
     phase=reduced.matches?0:.15;
     setPose(reduced.matches?3:1);
     previousTick=now;
@@ -111,7 +126,8 @@ if (ctx) {
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden)return;
     cancelAnimationFrame(raf);
-    pending=raf=0;
+    pending.length=0;
+    raf=0;
     setPose(0);
   });
   new MutationObserver(updateLabel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
