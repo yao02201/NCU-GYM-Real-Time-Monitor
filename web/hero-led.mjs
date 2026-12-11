@@ -3,7 +3,7 @@ const canvas = board?.querySelector('canvas');
 const ctx = canvas?.getContext('2d', { alpha: false });
 
 if (ctx) {
-  const W = 106, H = 36, S = 4;
+  const W = 106, H = 36, S = 4, FOOTLINE_Y = 31;
   const C = { bg: '#291f38', dim: '#392c4a', low: '#5a4a6c', title: '#dfbef8', shade: '#8b67b3',
     skin: '#f3ddd0', deep: '#c99ca3', blush: '#eab6bc', tee: '#ce727b', teeDark: '#864455', sleeve: '#a95765', hat: '#bd596c', hatLight: '#de818d', trim: '#fcf0d9', evergreen: '#91c9ad', shoe: '#f0dccc', weight: '#eec582' };
   const glyphs = [
@@ -53,7 +53,7 @@ if (ctx) {
     x+=glyph[0].length*2+(i===0?3:2);
     return {glyph,x:position};
   });
-  block(base,64,6,1,24,C.low); block(base,73,31,25,1,C.low);
+  block(base,64,6,1,24,C.low); block(base,73,FOOTLINE_Y,25,1,C.low);
   // A mint sparkle on the left and a tiny decorated tree on the right.
   block(base,72,8,3,1,C.evergreen); block(base,73,7,1,3,C.evergreen);
   px(base,101,4,C.weight);
@@ -243,7 +243,7 @@ if (ctx) {
     const [start,a]=energyColors[index-1], [end,b]=energyColors[index];
     const mix=(energy-start)/(end-start);
     const fill='rgb('+a.map((c,i)=>Math.round(c+(b[i]-c)*mix)).join(',')+')';
-    for(let i=0;i<width;i++)px(g,left+i,29,i<lit?fill:C.low);
+    for(let i=0;i<width;i++)px(g,left+i,FOOTLINE_Y,i<lit?fill:C.low);
   }
   function paintStar(g,x,y) {
     x=Math.round(x); y=Math.round(y);
