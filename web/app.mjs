@@ -1,5 +1,5 @@
 import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-footer';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-archive-footer';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
 import {LiveClient} from './live.mjs?v=20261211-fast-live';
 
@@ -338,10 +338,9 @@ function preset(value) {
 function download(name,contents,type) {
   const url=URL.createObjectURL(new Blob([contents],{type})), anchor=document.createElement('a');anchor.href=url;anchor.download=name;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function renderArchiveHeader() {
+function renderArchiveSummary() {
   if(!manifest)return;
   $('archive-span').textContent=archiveSummary(manifest.days[0].date,manifest.days.at(-1).date,manifest.days.length);
-  $('build-time').textContent=t('built',{date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(manifest.generated_at)).replaceAll('-','/')});
 }
 function refreshIndex(fresh) {
   if(!Array.isArray(fresh.days)||!fresh.days.length||fresh.version!==1||fresh.generated_at===manifest.generated_at)return;
@@ -353,7 +352,7 @@ function refreshIndex(fresh) {
   changed.add(last);
   manifest=fresh;
   for(const date of changed)cache.delete(date);
-  renderArchiveHeader();
+  renderArchiveSummary();
   for(const id of ['date-from','date-to'])$(id).max=[last,taipeiNow()].sort().at(-1);
   $('calendar-month').max=last.slice(0,7);renderCalendar();
   if(changed.has(selectedDay))selectDay(selectedDay);
@@ -402,7 +401,7 @@ function applyLanguage(value,persist=true) {
   document.querySelectorAll('[data-i18n]').forEach(node=>{node.textContent=t(node.dataset.i18n,workoutArgs());});
   document.querySelectorAll('[data-i18n-aria]').forEach(node=>{node.setAttribute('aria-label',t(node.dataset.i18nAria,workoutArgs()));});
   document.querySelectorAll('[data-language]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===language)));
-  hideTip();renderFooter();renderWeekdayLegend();renderArchiveHeader();renderCalendar();renderDailyChart();renderLive();
+  hideTip();renderFooter();renderWeekdayLegend();renderArchiveSummary();renderCalendar();renderDailyChart();renderLive();
   if(manifest)updateRange();
 }
 async function loadArchive() {
@@ -414,7 +413,7 @@ async function loadArchive() {
     manifest.days=manifest.days.filter(hasDailyData).sort((a,b)=>a.date.localeCompare(b.date));
     if(!manifest.days.length)throw new Error('No days with multiple readings');
     const first=manifest.days[0].date,last=manifest.days.at(-1).date;
-    renderArchiveHeader();
+    renderArchiveSummary();
     for(const id of ['date-from','date-to']){$(id).min=first;$(id).max=[last,taipeiNow()].sort().at(-1);$(id).disabled=false;}
     $('calendar-month').min=first.slice(0,7);$('calendar-month').max=last.slice(0,7);$('calendar-month').value=last.slice(0,7);$('calendar-month').disabled=false;
     activeHeatWeekday=weekday(taipeiNow());renderWeekdayLegend();
