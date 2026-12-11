@@ -1,5 +1,5 @@
 import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-brand';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-footer';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
 import {LiveClient} from './live.mjs?v=20261211-fast-live';
 
