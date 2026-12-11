@@ -258,7 +258,7 @@
   .live-card .live-number strong {font-size:clamp(2.55rem,10vw,3.55rem);letter-spacing:-.065em;font-variant-numeric:tabular-nums}
   .live-card .live-number span {font-size:.75rem;line-height:1.2}
   .live-card #live-message {font-size:.75rem;line-height:1.4}
-  .live-forecast {grid-area:forecast;display:block;min-width:0;border:0;margin:0;padding:0}
+  .live-forecast {grid-area:forecast;display:block;min-width:0;border:0;margin:6px 0 0;padding:0}
   .live-forecast-heading {flex-wrap:wrap;gap:0 5px}
   .live-forecast-heading h3 {font-size:.75rem;line-height:1.35}
   .live-weather-ranges {margin-top:3px;font-size:.75rem}
