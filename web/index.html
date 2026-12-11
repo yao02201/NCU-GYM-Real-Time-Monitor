@@ -8,8 +8,8 @@
   <title>i-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211-weather-secondary">
-  <script type="module" src="app.mjs?v=20261211-live-status"></script>
+  <link rel="stylesheet" href="styles.css?v=20261211-weather-columns">
+  <script type="module" src="app.mjs?v=20261211-weather-columns"></script>
   <script type="module" src="hero-led.mjs?v=20261211-shoulders"></script>
 </head>
 <body>
@@ -39,19 +39,23 @@
       <p id="hero-tagline" class="intro" lang="zh-Hant" hidden>ㄐㄇ ?</p>
       <aside class="live-card" aria-labelledby="live-title">
         <div class="live-heading"><h2 id="live-title" data-i18n="liveTitle">Gym right now</h2><span id="live-badge" class="badge" data-i18n="checking">Checking</span></div>
-        <div class="live-reading">
-          <div class="live-number"><strong id="live-count">—</strong><span data-i18n="people">people</span></div>
-          <button id="refresh-live" class="live-refresh" type="button" aria-label="Refresh count" data-i18n-aria="refreshCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.4 9a7.2 7.2 0 0 1 12-3L20 10M4 14l2.6 4a7.2 7.2 0 0 0 12-3"/></svg></button>
-        </div>
-        <p id="live-message" data-i18n="connecting">Connecting to the official source.</p>
-        <section class="live-forecast" aria-labelledby="live-weather-title">
-          <div class="live-forecast-heading">
-            <h3 id="live-weather-title" data-i18n="weatherTitle">NCU Weather</h3>
-            <a class="live-weather-source" id="live-weather-source" href="https://www.cwa.gov.tw/V8/C/L/AgriM/AgriM.html?PID=M081" data-i18n="weatherSource">CWA</a>
+        <div class="live-content">
+          <div class="live-occupancy">
+            <div class="live-reading">
+              <div class="live-number"><strong id="live-count">—</strong><span data-i18n="people">people</span></div>
+              <button id="refresh-live" class="live-refresh" type="button" aria-label="Refresh count" data-i18n-aria="refreshCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M4 19v-5h5"/><path d="M5.4 9a7.2 7.2 0 0 1 12-3L20 10M4 14l2.6 4a7.2 7.2 0 0 0 12-3"/></svg></button>
+            </div>
+            <p id="live-message" data-i18n="connecting">Connecting to the official source.</p>
           </div>
-          <ul id="live-weather-periods" class="live-weather-ranges" hidden></ul>
-          <p id="live-weather-note" class="meta" data-i18n="weatherLoading">Loading the forecast…</p>
-        </section>
+          <section class="live-forecast" aria-labelledby="live-weather-title">
+            <div class="live-forecast-heading">
+              <h3 id="live-weather-title" data-i18n="weatherTitle">NCU Weather</h3>
+              <a class="live-weather-source" id="live-weather-source" href="https://www.cwa.gov.tw/V8/C/L/AgriM/AgriM.html?PID=M081" data-i18n="weatherSource">CWA</a>
+            </div>
+            <ul id="live-weather-periods" class="live-weather-ranges" hidden></ul>
+            <p id="live-weather-note" class="meta" data-i18n="weatherLoading">Loading the forecast…</p>
+          </section>
+        </div>
         <p id="live-time" class="meta" data-i18n="taipeiTimes">All times · Asia/Taipei</p>
       </aside>
     </section>

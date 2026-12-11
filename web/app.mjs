@@ -453,12 +453,12 @@ function renderWeather(){
     const li=text('li',''), time=text('time',`${timeLabel(start)}–${timeLabel(end)}`);
     time.dateTime=start;
     li.append(time);
-    if(Number.isFinite(temp)){
-      const temperature=Number.isFinite(minTemp)&&Number.isFinite(maxTemp)&&minTemp!==maxTemp?`${minTemp}–${maxTemp}°C`:`${temp}°C`;
-      li.append(text('strong',temperature));
-    }
-    if(weather)li.append(text('span',language==='zh'?weather:englishWeather(code,weather)));
-    if(Number.isFinite(rain))li.append(text('span',t('weatherRain',{value:rain})));
+    const temperature=Number.isFinite(temp)
+      ?(Number.isFinite(minTemp)&&Number.isFinite(maxTemp)&&minTemp!==maxTemp?`${minTemp}–${maxTemp}°C`:`${temp}°C`)
+      :'';
+    const condition=weather?(language==='zh'?weather:englishWeather(code,weather)):'';
+    if(temperature||condition)li.append(text('span',[temperature,condition].filter(Boolean).join(' · '),'live-weather-temperature'));
+    li.append(text(Number.isFinite(rain)?'strong':'span',Number.isFinite(rain)?t('weatherRain',{value:rain}):t('weatherRainUnknown'),'live-weather-rain'));
     list.append(li);
   }
   list.hidden=!period;note.hidden=Boolean(period);

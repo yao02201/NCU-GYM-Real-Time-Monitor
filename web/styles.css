@@ -247,3 +247,23 @@
   .export-section>.section-export{display:block;margin:10px 0 0 auto;min-height:44px;white-space:nowrap}
   .export-section :is(.section-heading,.panel-heading) h2{font-size:clamp(1.18rem,5.6vw,1.35rem)}
 }
+
+/* Give the count its own column on phones while keeping the forecast secondary. */
+.live-card .live-heading h2 {font-size:1.125rem;line-height:1.25}
+.live-weather-ranges .live-weather-rain {color:var(--purple)}
+@media(max-width:760px){
+  .hero .live-card {padding-inline:18px}
+  .live-content {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"forecast occupancy";align-items:start;gap:8px;margin-top:12px}
+  .live-occupancy {grid-area:occupancy;min-width:0;text-align:right}
+  .live-card .live-reading {justify-content:flex-end;gap:3px;margin:0}
+  .live-card .live-number {display:grid;justify-items:end;gap:0}
+  .live-card .live-number strong {font-size:clamp(2.55rem,10vw,3.55rem);letter-spacing:-.065em;font-variant-numeric:tabular-nums}
+  .live-card .live-number span {font-size:.75rem;line-height:1.2}
+  .live-card #live-message {font-size:.75rem;line-height:1.4}
+  .live-forecast {grid-area:forecast;display:block;min-width:0;border:0;margin:0;padding:0}
+  .live-forecast-heading {flex-wrap:wrap;gap:0 5px}
+  .live-forecast-heading h3 {font-size:.75rem;line-height:1.35}
+  .live-weather-ranges {margin-top:3px;font-size:.75rem}
+  .live-weather-ranges li {display:grid;gap:2px;line-height:1.4}
+  .live-card #live-weather-note {margin-top:3px}
+}
