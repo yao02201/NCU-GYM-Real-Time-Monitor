@@ -8,7 +8,7 @@
   <title>i-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211-weather-muted">
+  <link rel="stylesheet" href="styles.css?v=20261211-csv-controls">
   <script type="module" src="app.mjs?v=20261211-hide-empty-reading"></script>
   <script type="module" src="hero-led.mjs?v=20261211-shoulders"></script>
 </head>
@@ -69,9 +69,9 @@
         <fieldset class="preset-field"><legend data-i18n="lookbackTitle">Look back from today</legend><div class="presets" role="group" aria-label="Date range shortcuts" data-i18n-aria="shortcuts"><button type="button" data-range="7" data-i18n="days7">7 days</button><button type="button" data-range="30" data-i18n="days30">30 days</button><button type="button" data-range="all" data-i18n="allData">All data</button></div></fieldset>
       </form>
       <div class="filter-bottom"><details class="advanced-filters"><summary>More..</summary><div class="quality-options"><label class="checkbox"><input id="include-sparse" type="checkbox" checked><span data-i18n="includeSparse">Include quality-checked 5-min snapshots</span></label><label class="checkbox"><input id="exclude-inactive" type="checkbox" checked><span data-i18n="excludeInactive">Exclude suspected inactive periods</span></label></div></details></div>
+      <button id="download-range" type="button" class="text-button section-export" disabled data-i18n="downloadCSV">Download CSV</button>
       <p id="notice" class="notice" role="status" aria-live="polite" data-i18n="loadingHistory">Loading historical data…</p>
       <div id="summary" class="summary" aria-live="polite"><div><strong id="stat-days">—</strong><span data-i18n="recordedDays">recorded days</span></div><div><strong id="stat-readings">—</strong><span data-i18n="openingReadings">eligible readings</span></div><div><strong id="stat-coverage">—</strong><span data-i18n="dataCoverage">Data coverage</span></div></div>
-      <button id="download-range" type="button" class="secondary section-export" disabled data-i18n="downloadCSV">Download CSV</button>
     </section>
 
     <section class="panel export-section" aria-labelledby="heat-title">

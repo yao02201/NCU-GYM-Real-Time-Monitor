@@ -273,3 +273,13 @@
   .filters > label > span,.period-inputs > label > span {font-weight:600;color:inherit;line-height:1.25}
   .filters > label > :is(input,select),.period-inputs > label > input {margin-top:0}
 }
+
+/* On phones, the presets and their actions share the same right edge. */
+@media(max-width:760px){
+  #explore.export-section {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #explore.export-section > * {grid-column:1/-1}
+  #explore.export-section > .filter-bottom {grid-row:3;margin-top:12px}
+  #explore.export-section > #download-range {grid-area:3/2;justify-self:end;align-self:start;margin:12px 0 0}
+  #explore .advanced-filters {width:100%;min-width:0}
+  #explore .advanced-filters summary {min-height:44px;padding-block:12px;line-height:20px;margin-bottom:0}
+}
