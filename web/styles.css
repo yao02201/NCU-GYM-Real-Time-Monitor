@@ -202,10 +202,14 @@
   .hero .live-card{margin-top:20px}
 }
 
-/* Visual chips are compact; each has a full-size touch target. */
-.led-exercises{display:flex;justify-content:flex-end;gap:3px;margin-top:4px}
-.led-exercises button,.led-exercises button:hover:not(:disabled){min-height:44px;display:grid;place-items:center;padding:0 2px;border:0;background:transparent;color:#d9c9f0;font-size:.76rem;line-height:1;touch-action:manipulation;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
-.led-exercises span{display:block;padding:7px 10px;border:1px solid #705d8c;border-radius:999px}
-.led-exercises button[aria-pressed="true"] span{background:#e5caf8;border-color:#e5caf8;color:#2b183b;font-weight:700}
-.led-exercises button:focus-visible{outline:2px solid #e5caf8;outline-offset:-2px}
-@media(hover:hover) and (pointer:fine){.led-exercises button[aria-pressed="false"]:hover span{background:#403152}}
+/* A quiet segmented control: one rail, one moving selection indicator. */
+.led-exercises{--exercise-segment:1;position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));inline-size:min(100%,13.5rem);margin:2px 0 0 auto}
+.led-exercises:has([data-led-exercise="1"][aria-pressed="true"]){--exercise-segment:0}
+.led-exercises:has([data-led-exercise="2"][aria-pressed="true"]){--exercise-segment:2}
+.led-exercises::before,.led-exercises::after{content:"";position:absolute;border-radius:999px;pointer-events:none}
+.led-exercises::before{inset:8px 0;background:#2d223e;box-shadow:inset 0 0 0 1px #4c3b61;z-index:-2}
+.led-exercises::after{inset-block:11px;inset-inline-start:3px;inline-size:calc((100% - 6px)/3);background:#4f3b65;transform:translateX(calc(var(--exercise-segment)*100%));transition:transform .18s ease-out;z-index:-1}
+.led-exercises button,.led-exercises button:hover:not(:disabled){min-height:44px;display:grid;place-items:center;padding:0 2px;border:0;border-radius:999px;background:transparent;color:#baabce;font-size:.73rem;line-height:1;white-space:nowrap;touch-action:manipulation;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.led-exercises button[aria-pressed="true"],.led-exercises button[aria-pressed="true"]:hover:not(:disabled){color:#f1e5ff;font-weight:650}
+.led-exercises button:focus-visible{outline:2px solid #e5caf8;outline-offset:-7px}
+@media(hover:hover) and (pointer:fine){.led-exercises button:hover:not(:disabled){color:#f1e5ff}}
