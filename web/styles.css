@@ -225,7 +225,7 @@
 .live-forecast {display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 9px;border-top:1px solid #d7cbe3;margin-top:8px;padding-top:4px;color:#5e496f}
 .live-forecast-heading {display:flex;align-items:baseline;gap:5px;white-space:nowrap}
 .live-forecast-heading h3 {font-size:.69rem;letter-spacing:0;font-weight:650;line-height:1.35}
-.live-weather-source {font-size:.66rem;white-space:nowrap;text-underline-offset:2px}
+.live-weather-source {color:var(--muted);font-size:.66rem;white-space:nowrap;text-underline-offset:2px}
 .live-weather-ranges {padding:0;margin:0;list-style:none;font-size:.68rem;line-height:1.35;font-variant-numeric:tabular-nums}
 .live-weather-ranges li {display:flex;gap:2px 7px;flex-wrap:wrap;align-items:baseline}
 .live-weather-ranges li time,.live-weather-ranges strong {white-space:nowrap}
