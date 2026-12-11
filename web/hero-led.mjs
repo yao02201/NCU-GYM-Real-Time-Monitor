@@ -5,7 +5,7 @@ const ctx = canvas?.getContext('2d', { alpha: false });
 if (ctx) {
   const W = 106, H = 36, S = 4;
   const C = { bg: '#211831', dim: '#302442', low: '#534365', title: '#dfbef8', shade: '#8b67b3',
-    skin: '#debea8', deep: '#b68d7c', tee: '#a18ad8', teeDark: '#7661a9', shoe: '#e4d1f4', weight: '#eec582' };
+    skin: '#f3ddd0', deep: '#c99ca3', blush: '#eab6bc', tee: '#bea7e9', teeDark: '#8c73ba', shoe: '#e4d1f4', weight: '#eec582' };
   const glyphs = [
     ['1','0','1','1','1','1','1'], ['000','000','000','111','000','000','000'],
     ['01110','11001','11000','11011','11001','11001','01110'],
@@ -58,7 +58,7 @@ if (ctx) {
     const l=(x,y,x2,y2,c)=>line(X+x,Y+y+depth,X+x2,Y+y2+depth,c);
     const [side, handY] = frames[move][index];
     b(-3,6,7,1,C.deep); b(-4,7,9,6,C.skin); b(-2,13,5,2,C.deep);
-    b(-2,9,1,1,C.bg); b(2,9,1,1,C.bg); b(0,11,2,1,C.deep);
+    b(-2,9,1,1,C.bg); b(2,9,1,1,C.bg); b(-3,11,1,1,C.blush); b(3,11,1,1,C.blush); b(0,11,1,1,C.deep);
     for(const s of [-1,1]) {
       const ankle=s*4, knee=s*(4+depth*.6);
       line(X+s*3,Y+22+depth,X+Math.round(knee),Y+24,C.teeDark);
