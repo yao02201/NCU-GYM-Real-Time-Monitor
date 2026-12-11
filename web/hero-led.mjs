@@ -4,7 +4,7 @@ const ctx = canvas?.getContext('2d', { alpha: false });
 
 if (ctx) {
   const W = 106, H = 36, S = 4;
-  const C = { bg: '#211831', dim: '#302442', low: '#534365', title: '#dfbef8', shade: '#8b67b3',
+  const C = { bg: '#291f38', dim: '#392c4a', low: '#5a4a6c', title: '#dfbef8', shade: '#8b67b3',
     skin: '#f3ddd0', deep: '#c99ca3', blush: '#eab6bc', tee: '#ce727b', teeDark: '#864455', sleeve: '#a95765', hat: '#bd596c', hatLight: '#de818d', trim: '#fcf0d9', evergreen: '#91c9ad', shoe: '#f0dccc', weight: '#eec582' };
   const glyphs = [
     ['1','0','1','1','1','1','1'], ['000','000','000','111','000','000','000'],
@@ -24,7 +24,7 @@ if (ctx) {
     [[7,23],[7,19],[7,16],[7,15],[7,16],[7,19],[7,23]],
   ];
   const pending = [];
-  let introRaf = 0;
+  let introRaf = 0, introPending = true;
   let raf = 0, phase = 0, previousTick = 0, lastTap = -Infinity, cadence = 330, drawn = 0, selected = 0, move = 0;
   const backing = document.createElement('canvas');
   backing.width = W * S; backing.height = H * S;
@@ -81,7 +81,7 @@ if (ctx) {
       b(handX-3,handY,7,1,C.weight);
       b(handX-3,handY-1,2,3,C.weight); b(handX+2,handY-1,2,3,C.weight);
     }
-    b(-4,15,10,2,C.tee); b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,1,5,C.trim); b(-2,21,6,1,C.teeDark); b(0,21,2,1,C.weight);
+    b(-4,15,10,2,C.tee); b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,1,1,C.trim); b(0,18,1,3,C.trim); b(-2,21,6,1,C.teeDark); b(0,21,2,1,C.weight);
   }
   function clamp(value) {return Math.max(0,Math.min(1,value));}
   function smooth(value) {const t=clamp(value);return t*t*(3-2*t);}
@@ -117,9 +117,11 @@ if (ctx) {
     return pixels;
   }
   function playIntro() {
-    if(reduced.matches||document.hidden){draw(0);return;}
+    if(!introPending||reduced.matches||document.hidden)return;
+    introPending=false;
     const pixels=collectCharacterPixels();
-    const start=performance.now(), walkTime=1380, fadeTime=260;
+    const walkTime=1380, fadeTime=260;
+    let start;
     function show(elapsed) {
       ctx.drawImage(backing,0,0);
       const progress=clamp(elapsed/walkTime);
@@ -152,6 +154,7 @@ if (ctx) {
     }
     show(0);
     function advance(now) {
+      start??=now;
       const elapsed=Math.max(0,now-start);
       if(elapsed>=walkTime+fadeTime){introRaf=0;draw(0);return;}
       show(elapsed);
@@ -160,6 +163,7 @@ if (ctx) {
     introRaf=requestAnimationFrame(advance);
   }
   function finishIntro() {
+    introPending=false;
     if(!introRaf)return;
     cancelAnimationFrame(introRaf);
     introRaf=0;
@@ -211,8 +215,8 @@ if (ctx) {
     raf=requestAnimationFrame(tick);
   });
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden)return;
-    finishIntro();
+    if(!document.hidden){playIntro();return;}
+    if(introRaf)finishIntro();
     cancelAnimationFrame(raf);
     pending.length=0;
     raf=0;
@@ -220,5 +224,7 @@ if (ctx) {
   });
   new MutationObserver(updateLabel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   reduced.addEventListener('change',event=>{if(event.matches)finishIntro();});
-  updateLabel(); playIntro(); board.hidden=false; board.closest('.hero-copy').classList.add('led-ready');
+  updateLabel(); draw(0); board.hidden=false; board.closest('.hero-copy').classList.add('led-ready');
+  if(reduced.matches)introPending=false;
+  playIntro();
 }
