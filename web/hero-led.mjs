@@ -16,7 +16,7 @@ if (ctx) {
   const choices = [...board.querySelectorAll('[data-led-exercise]')];
   const choiceGroup = board.querySelector('.led-exercises');
   const meter = board.querySelector('.led-energy-sr');
-  const ENERGY_MAX = 10;
+  const ENERGY_MAX = 30;
   let energy = 0, rewardRaf = 0, rewardTimer = 0, rewarding = false, starlit = false;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // One cycle per tap: curl, overhead triceps extension, or squat.
@@ -226,9 +226,10 @@ if (ctx) {
     meter.setAttribute('aria-valuenow',String(value));
   }
   function paintEnergy(g) {
-    for(let i=0;i<ENERGY_MAX;i++){
-      const color=i>=energy?C.low:energy===ENERGY_MAX?'#f5cb8a':i<6?'#d0a5f4':'#e5b9ef';
-      block(g,7+Math.round(i*4.4),29,3,2,color);
+    for(let i=0;i<10;i++){
+      const x=7+Math.round(i*4.4),filled=Math.max(0,Math.min(3,energy-i*3));
+      block(g,x,29,3,2,C.low);
+      if(filled)block(g,x,29,filled,2,energy===ENERGY_MAX?'#f5cb8a':i<6?'#d0a5f4':'#e5b9ef');
     }
   }
   function paintStar(g,x,y) {
