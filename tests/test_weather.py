@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime
-from tools.update_weather import CatalogLinks, normalize
+from tools.update_weather import CatalogLinks, campus_periods, normalize
 
 def payload():
     t0, t1 = "2026-12-11T18:00:00+08:00", "2026-12-11T21:00:00+08:00"
@@ -39,3 +39,24 @@ class WeatherTest(unittest.TestCase):
         self.assertIsNone(parser.api)
         parser.feed('<a href="https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-D0047-005?Authorization=example">Good</a>')
         self.assertTrue(parser.api.endswith("?Authorization=example"))
+
+class CampusTest(unittest.TestCase):
+    def test_campus_groups_three_hours_and_handles_new_year(self):
+        html = """<th id="PC3_D1">12/31<br>星期四</th><th id="PC3_D2">01/01</th>
+        <th id="PC3_D1H21">21:00</th><th id="PC3_D1H22">22:00</th><th id="PC3_D1H23">23:00</th>
+        <th id="PC3_D2H00">00:00</th>
+        <td headers="PC3_T PC3_D1 PC3_D1H21"><span class="tem-C">20</span><span class="tem-F">68</span></td>
+        <td headers="PC3_T PC3_D1 PC3_D1H22"><span class="tem-C">19</span></td>
+        <td headers="PC3_T PC3_D1 PC3_D1H23"><span class="tem-C">18</span></td>
+        <td headers="PC3_T PC3_D2 PC3_D2H00"><span class="tem-C">17</span></td>
+        <td headers="PC3_Po PC3_D1 PC3_D1H21 PC3_D1H22 PC3_D1H23">0%</td>
+        <td headers="PC3_Wx PC3_D1 PC3_D1H21 PC3_D1H22 PC3_D1H23"><img src="/night/07.svg" title="陰"></td>
+        <td headers="PC3_Wx PC3_D2 PC3_D2H00"><img src="/night/07.svg" title="陰"></td>"""
+        out = campus_periods(html, datetime.fromisoformat("2026-12-31T21:04:00+08:00"))
+        self.assertEqual(out["location"], "中央大學")
+        first, second = out["periods"]
+        self.assertEqual((first["minTemp"],first["maxTemp"],first["rain"]),(18,20,0))
+        self.assertEqual(first["end"],"2027-01-01T00:00:00+08:00")
+        self.assertIsNone(second["minTemp"])
+        with self.assertRaises(ValueError):
+            campus_periods(html,datetime.fromisoformat("2027-01-01T04:00:00+08:00"))

@@ -1,6 +1,7 @@
-"""Publish only the Zhongli forecast, never the CWA authorization."""
+"""Publish the CWA campus forecast, with the official district product as fallback."""
 import json
 import os
+import re
 import subprocess
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
@@ -8,6 +9,9 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, build_opener
 
+from bs4 import BeautifulSoup
+
+CAMPUS_TABLE = "https://www.cwa.gov.tw/V8/C/L/AgriM/MOD/3hr/M081_3hr_PC.html"
 CATALOG = "https://data.gov.tw/dataset/9265"
 HOST = "opendata.cwa.gov.tw"
 API_PATH = "/api/v1/rest/datastore/F-D0047-005"
@@ -109,15 +113,83 @@ def normalize(payload, now=None):
         raise ValueError("No near-term Zhongli forecast")
     return {"location":"中壢區", "source":"CWA F-D0047-005", "hours":hours, "periods":periods}
 
+def campus_periods(html, now):
+    """Read CWA's public M081 table using its time and accessibility headers."""
+    soup = BeautifulSoup(html, "html.parser")
+    now = now.astimezone(TAIPEI)
+    days = {}
+    for node in soup.select("th[id]"):
+        marker = node["id"]
+        if not re.fullmatch(r"PC3_D\d+", marker):
+            continue
+        label = re.match(r"(\d{1,2})/(\d{1,2})", node.get_text(" ", strip=True))
+        if not label:
+            continue
+        month, day = map(int,label.groups())
+        possible = []
+        for year in (now.year-1, now.year, now.year+1):
+            try:
+                possible.append(datetime(year,month,day,tzinfo=TAIPEI))
+            except ValueError:
+                continue
+        if possible:
+            days[marker] = min(possible,key=lambda date: abs(date-now))
+    times = {}
+    for node in soup.select("th[id]"):
+        marker = node["id"]
+        clock = re.fullmatch(r"(PC3_D\d+)H([0-2]\d)",marker)
+        if clock and clock[1] in days and int(clock[2]) < 24:
+            times[marker] = days[clock[1]] + timedelta(hours=int(clock[2]))
+    temperatures, rains, weather = {}, {}, {}
+    for cell in soup.select("td[headers]"):
+        refs = cell.get("headers", [])
+        stamps = sorted(times[key] for key in refs if key in times)
+        if not stamps:
+            continue
+        at = stamps[0]
+        if "PC3_T" in refs and (celsius := cell.select_one(".tem-C")) is not None:
+            temperatures[at] = number(celsius.get_text(strip=True),-30,60)
+        elif "PC3_Po" in refs:
+            match = re.fullmatch(r"(\d{1,3})\s*%",cell.get_text(strip=True))
+            if match:
+                rains[at] = number(match[1],0,100)
+        elif "PC3_Wx" in refs and (icon := cell.select_one("img[title][src]")) is not None:
+            code = re.search(r"/(\d{1,2})\.svg$",icon["src"])
+            weather[at] = (icon["title"].strip(),number(code[1],1,99) if code else None)
+    periods = []
+    duration = timedelta(hours=3)
+    for at, (condition, code) in sorted(weather.items()):
+        end = at + duration
+        if at.hour % 3 or not condition or end <= now or at >= now + timedelta(hours=24):
+            continue
+        range_temps = [temperatures.get(at+timedelta(hours=i)) for i in range(3)]
+        complete = all(value is not None for value in range_temps)
+        temp = temperatures.get(at)
+        if temp is None:
+            continue
+        periods.append({"start":at.isoformat(),"end":end.isoformat(),"temp":temp,
+                        "minTemp":min(range_temps) if complete else None,
+                        "maxTemp":max(range_temps) if complete else None,
+                        "rain":rains.get(at),"weather":condition,"code":code})
+    if not periods or stamp(periods[0]["start"]) > now + duration:
+        raise ValueError("No near-term campus forecast")
+    return {"location":"中央大學","source":"CWA M081","periods":periods}
+
 def main():
     fresh = False
     try:
-        payload = normalize(read_forecast(os.environ.get("CWA_API_KEY", "").strip()))
+        now = datetime.now(TAIPEI)
+        try:
+            campus_url = CAMPUS_TABLE + "?T=" + now.strftime("%Y%m%d%H") + "-" + str(now.minute // 10)
+            payload = campus_periods(fetch(campus_url, 700_000).decode("utf-8"), now)
+        except (OSError, KeyError, ValueError, TypeError, AttributeError):
+            # The web table isn't a stable API; retain the official district fallback.
+            payload = normalize(read_forecast(os.environ.get("CWA_API_KEY", "").strip()), now)
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         temp = OUTPUT.with_suffix(".tmp")
         temp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",",":")) + "\n", encoding="utf-8")
         temp.replace(OUTPUT)
-        print(f"Published {len(payload['periods'])} Zhongli forecast periods")
+        print(f"Published {len(payload['periods'])} periods from {payload['source']}")
         fresh = True
     except (OSError, KeyError, ValueError, TypeError, AttributeError, subprocess.SubprocessError) as error:
         # Do not echo remote errors/URLs; even errors may contain the API key.

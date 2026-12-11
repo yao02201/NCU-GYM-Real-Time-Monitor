@@ -9,7 +9,7 @@ export function hourlyTemps(payload,now=Date.now()){
   }).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).slice(0,3);
 }
 export function forecastPeriods(payload,now=Date.now(),hours=[]){
-  if(payload?.location!=='中壢區'||!Array.isArray(payload.periods))return [];
+  if(!['中央大學','中壢區'].includes(payload?.location)||!Array.isArray(payload.periods))return [];
   return payload.periods.filter(period=>{
     const start=Date.parse(period?.start),end=Date.parse(period?.end);
     if(!(end>now&&end>start))return false;

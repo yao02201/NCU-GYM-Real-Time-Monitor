@@ -1,9 +1,9 @@
 import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-hourly-weather';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-ncu-weather';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
 import {LiveClient} from './live.mjs?v=20261211-stable-live';
 
-import {forecastPeriods, hourlyTemps, englishWeather} from './weather.mjs?v=20261211-hourly-weather';
+import {forecastPeriods, englishWeather} from './weather.mjs?v=20261211-ncu-weather';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#9E3F55','#B65A31','#907014','#397552','#32788D','#484C9C','#83518C'];
@@ -439,26 +439,28 @@ async function refreshArchive() {
 let forecast, weatherLoading=true, weatherBusy=false;
 const weatherTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function renderWeather(){
-  $('live-weather-source').href=`https://www.cwa.gov.tw/V8/${language==='zh'?'C':'E'}/W/Town/Town.html?TID=68000020`;
-  const now=Date.now(), hours=hourlyTemps(forecast,now), periods=forecastPeriods(forecast,now,hours);
-  const hourList=$('live-weather-hours'), rangeList=$('live-weather-periods'), note=$('live-weather-note');
-  const timeLabel=stamp=>weatherTime.format(new Date(stamp));
-  hourList.replaceChildren(...hours.map(({at,temp})=>{
-    const li=text('li',''), time=text('time',timeLabel(at));
-    time.dateTime=at;
-    li.append(time,text('strong',`${temp}°C`,'weather-temp'));
-    return li;
-  }));
-  rangeList.replaceChildren(...periods.map(({start,end,rain,weather,code})=>{
+  const district=forecast?.location==='中壢區';
+  const source=$('live-weather-source');
+  source.href=district?`https://www.cwa.gov.tw/V8/${language==='zh'?'C':'E'}/W/Town/Town.html?TID=68000020`:'https://www.cwa.gov.tw/V8/C/L/AgriM/AgriM.html?PID=M081';
+  source.textContent=t(district?'weatherDistrictSource':'weatherSource');
+  const period=forecastPeriods(forecast)[0], list=$('live-weather-periods'), note=$('live-weather-note');
+  list.replaceChildren();
+  if(period){
+    const {start,end,temp,minTemp,maxTemp,rain,weather,code}=period;
+    const timeLabel=stamp=>weatherTime.format(new Date(stamp));
     const li=text('li',''), time=text('time',`${timeLabel(start)}–${timeLabel(end)}`);
     time.dateTime=start;
-    const desc=language==='zh'?weather:englishWeather(code,weather);
-    li.append(time,text('span',desc),text('span',rain===null?t('weatherRainUnknown'):t('weatherRain',{value:rain})));
-    return li;
-  }));
-  hourList.hidden=!hours.length;rangeList.hidden=!periods.length;
-  note.hidden=Boolean(hours.length||periods.length);
-  if(!note.hidden)note.textContent=t(weatherLoading?'weatherLoading':'weatherUnavailable');
+    li.append(time);
+    if(Number.isFinite(temp)){
+      const temperature=Number.isFinite(minTemp)&&Number.isFinite(maxTemp)&&minTemp!==maxTemp?`${minTemp}–${maxTemp}°C`:`${temp}°C`;
+      li.append(text('strong',temperature));
+    }
+    if(weather)li.append(text('span',language==='zh'?weather:englishWeather(code,weather)));
+    if(Number.isFinite(rain))li.append(text('span',t('weatherRain',{value:rain})));
+    list.append(li);
+  }
+  list.hidden=!period;note.hidden=Boolean(period);
+  if(!period)note.textContent=t(weatherLoading?'weatherLoading':'weatherUnavailable');
 }
 async function updateWeather(){
   if(weatherBusy)return;

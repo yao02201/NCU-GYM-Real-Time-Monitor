@@ -70,7 +70,7 @@ jobs:
         run: python tools/build_web_data.py
       - name: Set forecast cache key
         id: wx-hour
-        run: echo "key=cwa-zhongli-v2-$(date -u +'%Y%m%d%H')" >> "$GITHUB_OUTPUT"
+        run: echo "key=cwa-ncu-v3-$(date -u +'%Y%m%d%H')" >> "$GITHUB_OUTPUT"
       - name: Restore forecast snapshot
         id: wx-cache
         uses: actions/cache/restore@v4
@@ -78,6 +78,7 @@ jobs:
           path: web/data/zhongli-forecast.json
           key: ${{ steps.wx-hour.outputs.key }}
           restore-keys: |
+            cwa-ncu-v3-
             cwa-zhongli-v2-
             cwa-zhongli-v1-
       - name: Fetch CWA district forecast

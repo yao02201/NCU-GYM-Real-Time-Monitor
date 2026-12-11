@@ -8,8 +8,8 @@
   <title>i-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211-hourly-weather">
-  <script type="module" src="app.mjs?v=20261211-hourly-weather"></script>
+  <link rel="stylesheet" href="styles.css?v=20261211-ncu-weather">
+  <script type="module" src="app.mjs?v=20261211-ncu-weather"></script>
   <script type="module" src="hero-led.mjs?v=20261211-led-encore"></script>
 </head>
 <body>
@@ -46,10 +46,9 @@
         <p id="live-message" data-i18n="connecting">Connecting to the official source.</p>
         <section class="live-forecast" aria-labelledby="live-weather-title">
           <div class="live-forecast-heading">
-            <h3 id="live-weather-title" data-i18n="weatherTitle">Zhongli hourly forecast</h3>
-            <a class="live-weather-source" id="live-weather-source" href="https://www.cwa.gov.tw/V8/E/W/Town/Town.html?TID=68000020" data-i18n="weatherSource">CWA ↗</a>
+            <h3 id="live-weather-title" data-i18n="weatherTitle">NCU Weather</h3>
+            <a class="live-weather-source" id="live-weather-source" href="https://www.cwa.gov.tw/V8/C/L/AgriM/AgriM.html?PID=M081" data-i18n="weatherSource">CWA ↗</a>
           </div>
-          <ul id="live-weather-hours" class="live-weather-periods" hidden></ul>
           <ul id="live-weather-periods" class="live-weather-ranges" hidden></ul>
           <p id="live-weather-note" class="meta" data-i18n="weatherLoading">Loading the forecast…</p>
         </section>

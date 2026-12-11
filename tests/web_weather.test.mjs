@@ -19,3 +19,10 @@ test('selects stamped hourly temperatures and only overlapping rain windows',()=
   assert.deepEqual(view,hours.slice(0,3));
   assert.deepEqual(forecastPeriods(data,now,view),windows.slice(0,2));
 });
+
+test('NCU campus forecast and explicitly identified Zhongli fallback are both accepted',()=>{
+  const start='2026-12-11T18:00:00+08:00',end='2026-12-11T21:00:00+08:00';
+  for(const location of ['中央大學','中壢區']){
+    assert.deepEqual(forecastPeriods({location,periods:[{start,end}]},Date.parse(start)),[{start,end}]);
+  }
+});
