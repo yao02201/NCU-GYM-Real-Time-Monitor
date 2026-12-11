@@ -221,3 +221,22 @@
 .live-card .live-refresh,.live-card .live-refresh:hover:not(:disabled){display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:8px;color:var(--purple);background:transparent;touch-action:manipulation;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
 .live-card .live-refresh svg{width:18px;height:18px}
 @media(hover:hover) and (pointer:fine){.live-card .live-refresh:hover:not(:disabled){background:#e3d6ee}}
+
+/* Keep occupancy dominant and the weather forecast compact. */
+.hero .live-card {padding:19px 23px 16px}
+.live-card .live-reading {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 1px}
+.live-card .live-number {float:none;min-width:0;margin:0;gap:8px}
+.live-card .live-number strong {font-size:clamp(3.55rem,5vw,4.65rem);line-height:1.03}
+.live-card .live-reading .live-refresh {align-self:center;flex:none}
+.live-card #live-message {margin:4px 0 0}
+.live-forecast {border-top:1px solid #d7cbe3;margin-top:12px;padding:9px 0 0}
+.live-forecast-heading {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.live-forecast-heading h3 {font-size:.85rem;letter-spacing:0}
+.live-weather-source {font-size:.72rem;white-space:nowrap}
+.live-weather-periods:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 0;padding:0;list-style:none}
+.live-weather-periods li {padding:6px 7px;background:#ffffff63;border-radius:8px;min-width:0;font-size:.73rem;line-height:1.34}
+.live-weather-periods time {display:block;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.live-weather-periods strong {font-size:1rem;margin-right:5px}
+.live-weather-periods .weather-rain {display:block;color:#5e496f}
+.live-card #live-weather-note {margin:4px 0 0;font-size:.75rem}
+.live-card #live-time {font-size:.71rem;line-height:1.35;margin:9px 0 0}

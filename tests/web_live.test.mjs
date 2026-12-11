@@ -32,9 +32,9 @@ test('returning visitors paint cache synchronously and fetch Google without wait
   const pending=client.refresh(value=>updates.push(value));
   assert.equal(updates[0].count,20);assert.deepEqual(calls,[FEED,'data/live.json']);
   csv.resolve(response('重訓室,25'));await tick();
-  assert.equal(updates.at(-1).count,25);assert.equal(updates.at(-1).liveFetched,true);
+  assert.equal(updates.at(-1).count,20); // Do not publish a result from an unconfirmed endpoint.
   metadata.resolve(response(snapshot(19)));await pending;
-  assert.equal(updates.at(-1).count,25); // Late metadata cannot overwrite a direct reading.
+  assert.equal(updates.at(-1).count,25);assert.equal(updates.at(-1).liveFetched,true);
 });
 
 test('a metadata outage cannot block the cached official endpoint',async()=>{
@@ -50,7 +50,7 @@ test('unavailable is authoritative and never falls back to an old count afterwar
   const metadata=deferred(),updates=[],storage=memory(snapshot());
   const client=new LiveClient({now:()=>NOW,storage,fetcher:async url=>url===FEED?response('重訓室,N/A'):metadata.promise});
   const pending=client.refresh(value=>updates.push(value));await tick();
-  assert.equal(updates.at(-1).count,null);assert.equal(updates.at(-1).status,'unavailable');
+  assert.equal(updates.at(-1).count,20);
   metadata.resolve(response(snapshot()));await pending;
   assert.equal(updates.at(-1).count,null);assert.equal(JSON.parse(storage.value).count,null);
 });
@@ -122,4 +122,33 @@ test('a newer unavailable snapshot invalidates cached counts even if Google is o
   }});
   await client.refresh(value=>updates.push(value));
   assert.equal(updates.at(-1).count,null);assert.equal(JSON.parse(storage.value).status,'unavailable');
+});
+
+test('repeated refreshes never paint an intermediate snapshot over the current direct reading',async()=>{
+  let now=NOW,csv=response('重訓室,34'),meta=snapshot(29);
+  const updates=[];
+  const client=new LiveClient({now:()=>now,storage:null,fetcher:async url=>url===FEED?csv:response(meta)});
+  await client.refresh(value=>updates.push(value));
+  updates.length=0;
+  now+=10000;meta=snapshot(28,0);
+  const deferredCSV=deferred();csv=deferredCSV.promise;
+  const pending=client.refresh(value=>updates.push(value));
+  await tick();assert.deepEqual(updates,[]);
+  deferredCSV.resolve(response('重訓室,35'));await pending;
+  assert.deepEqual(updates.map(v=>[v.count,v.liveFetched]),[[35,true]]);
+});
+
+test('a transient refresh failure leaves the recent direct count and its timestamp alone',async()=>{
+  let now=NOW,fail=false;const updates=[];
+  const client=new LiveClient({now:()=>now,storage:null,fetcher:async url=>{
+    if(url===FEED&&fail)throw new Error('network');
+    return url===FEED?response('重訓室,34'):response(snapshot(21));
+  }});
+  await client.refresh(value=>updates.push(value));
+  fail=true;now+=2*60000;
+  await client.refresh(value=>updates.push(value));
+  assert.deepEqual(updates.map(v=>v.count),[21,34]);
+  now+=14*60000;
+  await client.refresh(value=>updates.push(value));
+  assert.equal(updates.at(-1).count,null);
 });

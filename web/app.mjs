@@ -1,7 +1,9 @@
 import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-archive-footer';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-cwa';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
-import {LiveClient} from './live.mjs?v=20261211-fast-live';
+import {LiveClient} from './live.mjs?v=20261211-stable-live';
+
+import {forecastPeriods, englishWeather} from './weather.mjs?v=20261211-cwa';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#9E3F55','#B65A31','#907014','#397552','#32788D','#484C9C','#83518C'];
@@ -364,8 +366,8 @@ function renderLive() {
   const valid=Number.isInteger(count)&&count>=0&&count<=500;
   $('live-count').textContent=valid?count:'—';
   $('live-badge').textContent=t(offline?'offline':liveFetched?'sourceFetched':valid?'snapshot':status==='closed'?'outsideHours':'unavailable');
-  $('live-message').textContent=offline?t('liveError'):valid?(count<=30?t('gymTime'):count<=45?'':t('stayLab')):status==='source_tls_error'?t('tlsError'):liveFetched?t('noCount'):t('noCurrent');
-  $('live-message').hidden=valid&&count>30&&count<=45;
+  $('live-message').textContent=offline?t('liveError'):valid?(count<=30?t('gymTime'):''):status==='source_tls_error'?t('tlsError'):liveFetched?t('noCount'):t('noCurrent');
+  $('live-message').hidden=!offline&&valid&&count>30;
   $('live-time').textContent=stamp?`${t(liveFetched?'fetched':'lastChecked')} ${formatStamp(stamp)} · ${language==='zh'?'台北時間':'Taipei'}${!recent&&!liveFetched?` · ${t('stale')}`:''}`:t('noSnapshot');
   $('live-time').title=sourceWarning?t('sourceFallback'):'';
 }
@@ -401,7 +403,7 @@ function applyLanguage(value,persist=true) {
   document.querySelectorAll('[data-i18n]').forEach(node=>{node.textContent=t(node.dataset.i18n,workoutArgs());});
   document.querySelectorAll('[data-i18n-aria]').forEach(node=>{node.setAttribute('aria-label',t(node.dataset.i18nAria,workoutArgs()));});
   document.querySelectorAll('[data-language]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.language===language)));
-  hideTip();renderFooter();renderWeekdayLegend();renderArchiveSummary();renderCalendar();renderDailyChart();renderLive();
+  hideTip();renderFooter();renderWeekdayLegend();renderArchiveSummary();renderCalendar();renderDailyChart();renderLive();renderWeather();
   if(manifest)updateRange();
 }
 async function loadArchive() {
@@ -431,7 +433,34 @@ async function refreshArchive() {
   } catch { /* Keep the loaded history available during a network interruption. */ }
   finally {archiveBusy=false;}
 }
+let forecast, weatherLoading=true, weatherBusy=false;
+const weatherTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function renderWeather(){
+  $('live-weather-source').href=`https://www.cwa.gov.tw/V8/${language==='zh'?'C':'E'}/W/Town/Town.html?TID=68000020`;
+  const periods=forecastPeriods(forecast);
+  const list=$('live-weather-periods'), note=$('live-weather-note');
+  list.replaceChildren(...periods.map(({start,end,temp,rain,weather,code})=>{
+    const li=text('li',''), time=text('time',`${weatherTime.format(new Date(start))}–${weatherTime.format(new Date(end))}`);
+    time.dateTime=start;
+    const desc=language==='zh'?weather:englishWeather(code,weather);
+    li.append(time,text('strong',temp===null?'—':`${temp}°C`),document.createTextNode(desc),text('span',rain===null?t('weatherRainUnknown'):t('weatherRain',{value:rain}),'weather-rain'));
+    return li;
+  }));
+  list.hidden=!periods.length;note.hidden=Boolean(periods.length);
+  if(!periods.length)note.textContent=t(weatherLoading?'weatherLoading':'weatherUnavailable');
+}
+async function updateWeather(){
+  if(weatherBusy)return;
+  weatherBusy=true;
+  try{
+    const response=await fetch('data/zhongli-forecast.json',{cache:'no-cache',signal:AbortSignal.timeout(4000)});
+    if(response.ok)forecast=await response.json();
+  }catch{/* Never delay or interrupt the live count for weather. */}
+  finally{weatherLoading=false;weatherBusy=false;renderWeather();}
+}
 function start() {
+  updateWeather();
+  setInterval(()=>{if(!document.hidden)updateWeather();},15*60000);
   refreshLive();
   loadArchive();
   setInterval(()=>{if(!document.hidden){refreshLive();refreshArchive();}},60000);

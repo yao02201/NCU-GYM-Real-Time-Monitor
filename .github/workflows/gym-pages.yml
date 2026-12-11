@@ -9,6 +9,8 @@ on:
       - 'gym_core.py'
       - 'gym_feed.json'
       - 'tools/build_web_data.py'
+      - 'tools/update_weather.py'
+      - 'tests/test_weather.py'
       - 'tools/collect_snapshot.py'
       - 'tests/test_web_data.py'
       - 'tests/web*.test.mjs'
@@ -48,6 +50,7 @@ jobs:
       - name: Verify data tools and statistical logic
         run: |
           python -m unittest discover -s tests -p test_web_data.py -v
+          python -m unittest discover -s tests -p test_weather.py -v
           node --test tests/web*.test.mjs
       - name: Capture official count
         if: github.event_name != 'push'
@@ -65,6 +68,28 @@ jobs:
           fi
       - name: Build daily JSON archive
         run: python tools/build_web_data.py
+      - name: Set forecast cache key
+        id: wx-hour
+        run: echo "key=cwa-zhongli-v1-$(date -u +'%Y%m%d%H')" >> "$GITHUB_OUTPUT"
+      - name: Restore forecast snapshot
+        id: wx-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: web/data/zhongli-forecast.json
+          key: ${{ steps.wx-hour.outputs.key }}
+          restore-keys: cwa-zhongli-v1-
+      - name: Fetch CWA district forecast
+        id: wx-fetch
+        if: steps.wx-cache.outputs.cache-hit != 'true'
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+        run: python tools/update_weather.py
+      - name: Cache validated forecast snapshot
+        if: steps.wx-fetch.outputs.fresh == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: web/data/zhongli-forecast.json
+          key: ${{ steps.wx-hour.outputs.key }}
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:

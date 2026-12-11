@@ -42,56 +42,59 @@ export class LiveClient {
   }
 
   async refresh(onUpdate) {
-    if(!openingNow(this.now())) {
-      onUpdate({count:null,status:'closed',recent:false,liveFetched:false});return;
-    }
-    let displayed=false,direct=false,newest=-Infinity,latest,preferred;
-    const attempted=new Set();
-    const showSnapshot=snapshot=>{
-      const view=snapshotState(snapshot,this.now()),stamp=Date.parse(snapshot?.captured_at);
-      if(!direct&&view.recent&&stamp>=newest&&(view.count!==null||snapshot?.status==='unavailable')) {
-        newest=stamp;displayed=true;onUpdate(view);
+    const closed=()=>({count:null,status:'closed',recent:false,liveFetched:false});
+    const emit=view=>{this.shown=view;onUpdate(view);};
+    if(!openingNow(this.now())){emit(closed());return;}
+
+    const hadView=Boolean(this.shown&&this.shown.status!=='closed');
+    let previewed=false;
+    const preview=snapshot=>{
+      const view=snapshotState(snapshot,this.now());
+      if(!hadView&&!previewed&&view.recent&&view.count!==null){
+        previewed=true;emit(view);
       }
     };
-    showSnapshot(this.cached);
-    const readFeed=async candidate=>{
-      const url=trustedFeed(candidate);
-      if(!url||attempted.has(url))return;
-      attempted.add(url);
-      preferred=url;
-      try {
+    preview(this.cached);
+    const readFeed=async url=>{
+      if(!url)return null;
+      try{
         const response=await this.fetcher(url,{cache:'no-store',signal:AbortSignal.timeout(12000)});
-        if(!response.ok)throw new Error('Live feed unavailable');
-        const count=parseCountCSV(await response.text()),now=this.now();
-        if(url!==preferred)return;
-        if(!openingNow(now)){direct=true;onUpdate({count:null,status:'closed',recent:false,liveFetched:false});return;}
-        direct=true;
-        const snapshot={captured_at:new Date(now).toISOString(),count,status:count===null?'unavailable':'valid'};
-        this.feed=url;this.save(snapshot);
-        onUpdate({count,liveFetched:true,status:snapshot.status,stamp:snapshot.captured_at,recent:true,sourceWarning:latest?.source_warning});
-      } catch { /* A recent, clearly labeled snapshot remains usable. */ }
+        if(!response.ok)return null;
+        const body=await response.text();
+        // A proxy error page is not an authoritative "no count" CSV response.
+        if(/^\s*</.test(body))return null;
+        return {count:parseCountCSV(body),at:this.now()};
+      }catch{return null;}
     };
-    // Returning visitors start the known Google request immediately while
-    // checking fresh lightweight metadata in parallel.
-    const knownRequest=readFeed(this.feed);
-    const metadataRequest=(async()=>{
+    const known=this.feed, knownRequest=readFeed(known);
+    let latest=null;
+    try{
       const response=await this.fetcher('data/live.json',{cache:'no-cache',signal:AbortSignal.timeout(4000)});
-      if(!response.ok)throw new Error('Live metadata unavailable');
-      latest=await response.json();
-      if(!latest||typeof latest!=='object'||Array.isArray(latest))throw new Error('Invalid live metadata');
-      showSnapshot(latest);
-      await readFeed(latest.csv_url);
-      // Remember a newly published endpoint even when its count is offline.
-      const published=trustedFeed(latest.csv_url);
-      if(published)this.feed=published;
-      const stamp=Date.parse(latest.captured_at),cachedStamp=Date.parse(this.cached?.captured_at);
-      if(!direct&&Number.isFinite(stamp)&&stamp<=this.now()+60000&&(!Number.isFinite(cachedStamp)||stamp>=cachedStamp))this.save(latest);
-      else if(this.cached)this.save(this.cached);
-    })();
-    await Promise.allSettled([knownRequest,metadataRequest]);
-    if(!direct&&!displayed) {
-      const view=snapshotState(latest??this.cached,this.now());
-      onUpdate({...view,offline:!latest&&!this.cached});
+      const value=response.ok?await response.json():null;
+      if(value&&typeof value==='object'&&!Array.isArray(value))latest=value;
+    }catch{/* The last known, published Google endpoint remains usable. */}
+    preview(latest);
+    const preferred=trustedFeed(latest?.csv_url)??known;
+    this.feed=preferred;
+    const direct=await (preferred===known?knownRequest:readFeed(preferred));
+    if(!openingNow(this.now())){emit(closed());return;}
+    if(direct){
+      const snapshot={captured_at:new Date(direct.at).toISOString(),count:direct.count,status:direct.count===null?'unavailable':'valid'};
+      this.save(snapshot);
+      emit({count:direct.count,liveFetched:true,status:snapshot.status,stamp:snapshot.captured_at,recent:true,sourceWarning:latest?.source_warning});
+      return;
     }
+
+    const stamp=Date.parse(latest?.captured_at),cachedStamp=Date.parse(this.cached?.captured_at);
+    const newer=Number.isFinite(stamp)&&stamp<=this.now()+60000&&(!Number.isFinite(cachedStamp)||stamp>cachedStamp);
+    if(newer)this.save(latest);
+    else if(this.cached)this.save(this.cached);
+    const snapshot=newer?latest:this.cached??latest;
+    const view=snapshotState(snapshot,this.now());
+    // A failed refresh must not replace a recent on-screen direct reading with
+    // an older snapshot or change its original read time and source label.
+    if(this.shown?.liveFetched&&view.recent&&Date.parse(view.stamp)<=Date.parse(this.shown.stamp))return;
+    if(previewed&&this.shown?.stamp===view.stamp&&this.shown?.count===view.count)return;
+    emit({...view,offline:!latest&&!this.cached});
   }
 }
