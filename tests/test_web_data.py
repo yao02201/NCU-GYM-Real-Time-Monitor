@@ -46,6 +46,15 @@ class WebDataTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             export_data(self.logs, self.directory / 'out')
 
+    def test_live_metadata_is_small_and_independent_of_daily_archive(self):
+        self.write_csv([['2026-12-01 09:00:01', '25']])
+        latest = {'status': 'valid', 'count': 25, 'captured_at': '2026-12-01T09:00:01+08:00', 'csv_url': 'https://docs.google.com/spreadsheets/d/e/test/pub?output=csv'}
+        (self.logs / 'live_status.json').write_text(json.dumps(latest), encoding='utf-8')
+        export_data(self.logs, self.directory / 'out')
+        live = json.loads((self.directory / 'out/live.json').read_text(encoding='utf-8'))
+        self.assertEqual(live, latest)
+        self.assertNotIn('days', live)
+
     def test_append_is_idempotent_within_a_minute(self):
         now = datetime(2026, 12, 1, 9, 0, tzinfo=TAIPEI)
         self.assertTrue(append_reading(self.logs, now, 0))

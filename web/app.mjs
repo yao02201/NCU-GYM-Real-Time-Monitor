@@ -1,12 +1,15 @@
-import {hasDailyData, coverage, OPEN, CLOSE, WEEKDAYS, weekday, clock, mean, cleanPoints, analyze, segments, parseCountCSV, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261210-valid-days';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261210-valid-days';
-import {composeChartSVG} from './chart_export.mjs?v=20261210-valid-days';
+import {hasDailyData, coverage, OPEN, CLOSE, WEEKDAYS, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-fast-live';
+import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
+import {LiveClient} from './live.mjs?v=20261211-fast-live';
 
 const $ = id => document.getElementById(id);
 const COLORS = ['#9E3F55','#B65A31','#907014','#397552','#32788D','#484C9C','#83518C'];
 const MINIMUM_SAMPLE_DAYS = 1;
 const cache = new Map(), visible = new Set(WEEKDAYS.map((_, i) => i));
 let manifest, result, selectedDay, dayState, selectedRows = [], currentDays = [], rangeToken = 0, dayToken = 0, liveBusy = false, lastLive, activeHeatWeekday = 0;
+const liveClient=new LiveClient();
+let archiveBusy=false;
 const formatNumber = value => new Intl.NumberFormat(locale()).format(value);
 const dateLabel = date => new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {timeZone:'UTC', weekday:'long', year:'numeric', month:'short', day:'numeric'});
 const formatStamp = stamp => new Date(stamp).toLocaleString(language==='zh'?'zh-TW':'en-GB',{timeZone:'Asia/Taipei',hour12:false});
@@ -367,28 +370,10 @@ function renderLive() {
   $('live-time').title=sourceWarning?t('sourceFallback'):'';
 }
 async function refreshLive() {
-  if(liveBusy||!manifest)return;
+  if(liveBusy)return;
   liveBusy=true;$('refresh-live').disabled=true;
-  let latest=manifest.latest;
   try {
-    const response=await fetch('data/manifest.json',{cache:'no-store'});
-    if(response.ok){const fresh=await response.json();latest=fresh.latest;refreshIndex(fresh);}
-    let liveCount=null, liveFetched=false;
-    const url=latest.csv_url?new URL(latest.csv_url):null;
-    const nowParts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).split(':').map(Number);
-    const nowSeconds=nowParts[0]*3600+nowParts[1]*60;
-    if(url?.protocol==='https:'&&url.hostname==='docs.google.com'&&url.pathname.startsWith('/spreadsheets/')&&url.pathname.includes('/pub')&&nowSeconds>=OPEN&&nowSeconds<CLOSE) {
-      try {
-        const response=await fetch(url,{signal:AbortSignal.timeout(12000),cache:'no-store'});
-        if(response.ok){liveCount=parseCountCSV(await response.text());liveFetched=true;}
-      } catch { /* The durable snapshot remains usable when browser CORS/network fails. */ }
-    }
-    const age=latest.captured_at?(Date.now()-Date.parse(latest.captured_at))/60000:Infinity;
-    const recent=age>=-1&&age<=15;
-    const count=liveFetched?liveCount:(recent&&latest.status==='valid'?latest.count:null);
-    const stamp=liveFetched?new Date().toISOString():latest.captured_at;
-    lastLive={count,liveFetched,status:latest.status,stamp,recent,sourceWarning:latest.source_warning};
-    renderLive();
+    await liveClient.refresh(reading=>{lastLive=reading;renderLive();});
   } catch {
     lastLive={offline:true};renderLive();
   } finally {liveBusy=false;$('refresh-live').disabled=false;}
@@ -419,9 +404,11 @@ function applyLanguage(value,persist=true) {
   hideTip();renderFooter();renderWeekdayLegend();renderArchiveHeader();renderCalendar();renderDailyChart();renderLive();
   if(manifest)updateRange();
 }
-async function start() {
+async function loadArchive() {
+  if(archiveBusy)return;
+  archiveBusy=true;
   try {
-    const response=await fetch('data/manifest.json',{cache:'no-cache'});if(!response.ok)throw new Error('Archive index unavailable');
+    const response=await fetch('data/manifest.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error('Archive index unavailable');
     manifest=await response.json();if(!Array.isArray(manifest.days)||!manifest.days.length)throw new Error('No recorded days yet');
     manifest.days=manifest.days.filter(hasDailyData).sort((a,b)=>a.date.localeCompare(b.date));
     if(!manifest.days.length)throw new Error('No days with multiple readings');
@@ -430,9 +417,24 @@ async function start() {
     for(const id of ['date-from','date-to']){$(id).min=first;$(id).max=[last,taipeiNow()].sort().at(-1);$(id).disabled=false;}
     $('calendar-month').min=first.slice(0,7);$('calendar-month').max=last.slice(0,7);$('calendar-month').value=last.slice(0,7);$('calendar-month').disabled=false;
     activeHeatWeekday=weekday(taipeiNow());renderWeekdayLegend();
-    preset('30');selectDay(last);refreshLive();
-    setInterval(()=>{if(!document.hidden)refreshLive();},60000);
-  } catch(error) {$('notice').textContent=t('archiveError');$('notice').classList.add('error');$('archive-span').textContent=t('archiveUnavailable');$('live-message').textContent=t('noCurrent');}
+    preset('30');selectDay(last);
+  } catch(error) {$('notice').textContent=t('archiveError');$('notice').classList.add('error');$('archive-span').textContent=t('archiveUnavailable');}
+  finally {archiveBusy=false;}
+}
+async function refreshArchive() {
+  if(!manifest)return loadArchive();
+  if(archiveBusy)return;
+  archiveBusy=true;
+  try {
+    const response=await fetch('data/manifest.json',{cache:'no-cache',signal:AbortSignal.timeout(10000)});
+    if(response.ok)refreshIndex(await response.json());
+  } catch { /* Keep the loaded history available during a network interruption. */ }
+  finally {archiveBusy=false;}
+}
+function start() {
+  refreshLive();
+  loadArchive();
+  setInterval(()=>{if(!document.hidden){refreshLive();refreshArchive();}},60000);
 }
 $('filters').addEventListener('submit',event=>{event.preventDefault();updateRange();});
 $('filters').addEventListener('change',event=>{if(['date-from','date-to'].includes(event.target.id))document.querySelectorAll('[data-range]').forEach(b=>b.classList.remove('active'));updateRange();});

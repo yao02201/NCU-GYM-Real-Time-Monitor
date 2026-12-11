@@ -54,6 +54,8 @@ def export_data(data_dir: Path, output: Path) -> dict:
     latest = json.loads(latest_path.read_text(encoding="utf-8")) if latest_path.exists() else {"status": "not_collected", "count": None}
     manifest = {"version": 1, "timezone": "Asia/Taipei", "generated_at": datetime.now(timezone.utc).isoformat(), "days": index, "total_samples": sum(day["samples"] for day in index), "rejected_rows": rejected, "latest": latest}
     write_json(output / "manifest.json", manifest)
+    # Keep first-paint live counts independent of the much larger archive index.
+    write_json(output / "live.json", latest)
     return manifest
 
 
