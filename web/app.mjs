@@ -1,4 +1,4 @@
-import {hasDailyData, coverage, OPEN, CLOSE, WEEKDAYS, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
+import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
 import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-brand';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
 import {LiveClient} from './live.mjs?v=20261211-fast-live';
@@ -6,7 +6,7 @@ import {LiveClient} from './live.mjs?v=20261211-fast-live';
 const $ = id => document.getElementById(id);
 const COLORS = ['#9E3F55','#B65A31','#907014','#397552','#32788D','#484C9C','#83518C'];
 const MINIMUM_SAMPLE_DAYS = 1;
-const cache = new Map(), visible = new Set(WEEKDAYS.map((_, i) => i));
+const cache = new Map();
 let manifest, result, selectedDay, dayState, selectedRows = [], currentDays = [], rangeToken = 0, dayToken = 0, liveBusy = false, lastLive, activeHeatWeekday = 0;
 const liveClient=new LiveClient();
 let archiveBusy=false;
@@ -14,6 +14,7 @@ const formatNumber = value => new Intl.NumberFormat(locale()).format(value);
 const dateLabel = date => new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), {timeZone:'UTC', weekday:'long', year:'numeric', month:'short', day:'numeric'});
 const formatStamp = stamp => new Date(stamp).toLocaleString(language==='zh'?'zh-TW':'en-GB',{timeZone:'Asia/Taipei',hour12:false});
 const taipeiNow = () => new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Taipei', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+const visible = new Set([weekday(taipeiNow())]);
 const formatCoverage = value => value===null?'—':new Intl.NumberFormat(locale(),{style:'percent',maximumFractionDigits:1,minimumFractionDigits:value>0&&value<.01?1:0}).format(value);
 const selectedCoverage=(days,from,to,alreadyFiltered=false)=>{
   const nowParts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date()).split(':').map(Number);

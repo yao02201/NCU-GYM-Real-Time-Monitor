@@ -9,7 +9,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
   <link rel="stylesheet" href="styles.css?v=20261211-fast-live">
-  <script type="module" src="app.mjs?v=20261211-brand"></script>
+  <script type="module" src="app.mjs?v=20261211-weekday"></script>
 </head>
 <body>
   <a class="skip-link" href="#explore" data-i18n="skip">Skip to charts</a>
@@ -61,7 +61,7 @@
     <section class="panel" aria-labelledby="average-title">
       <div class="panel-heading"><div><h2 id="average-title" data-i18n="averageTitle">Average people by weekday</h2><p data-i18n="averageSubtitle">10-minute bins. Each recorded day has equal weight.</p></div><button type="button" class="text-button export" data-chart="average-chart" data-i18n="saveSVG">Save SVG</button></div>
       <div id="weekday-legend" class="weekday-legend" role="group" aria-label="Toggle weekdays" data-i18n-aria="toggleWeekdays"></div>
-      <div class="average-controls"><label class="checkbox"><input id="uncertainty" type="checkbox"><span data-i18n="uncertainty">Uncertainty (P16–P84)</span></label><span id="average-comfort-legend" class="comfort-legend"><span class="dash-sample" aria-hidden="true"></span><span id="average-comfort-label"></span></span></div><div id="average-chart" class="chart line-chart"></div>
+      <div class="average-controls"><label class="checkbox"><input id="uncertainty" type="checkbox" checked><span data-i18n="uncertainty">Uncertainty (P16–P84)</span></label><span id="average-comfort-legend" class="comfort-legend"><span class="dash-sample" aria-hidden="true"></span><span id="average-comfort-label"></span></span></div><div id="average-chart" class="chart line-chart"></div>
       <p class="chart-note" data-i18n="averageNote">Tap a weekday to show or hide its line. Missing periods stay blank.</p>
     </section>
 
