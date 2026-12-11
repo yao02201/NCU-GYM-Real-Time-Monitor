@@ -51,11 +51,14 @@ if (ctx) {
     return {glyph,x:position};
   });
   block(base,7,29,44,1,C.low); block(base,7,29,16,1,C.shade);
-  for(let i=0;i<3;i++) px(base,8+i*3,6,i===0?'#6cc7bf':C.low);
   block(base,64,6,1,24,C.low); block(base,73,31,25,1,C.low);
-  // A couple of steady holiday lights stay clear of the moving silhouette.
+  // A mint sparkle on the left and a tiny decorated tree on the right.
   block(base,72,8,3,1,C.evergreen); block(base,73,7,1,3,C.evergreen);
-  block(base,97,7,3,1,C.weight); block(base,98,6,1,3,C.weight);
+  px(base,101,4,C.weight);
+  block(base,101,5,1,1,C.evergreen);
+  block(base,100,6,3,2,C.evergreen);
+  block(base,99,8,5,1,'#77b99c'); block(base,98,9,7,1,'#77b99c');
+  px(base,100,7,C.trim); px(base,102,8,C.hatLight); px(base,101,10,'#b7825a');
 
   function paintCharacter(g,index) {
     const X=85,Y=3;
@@ -82,10 +85,10 @@ if (ctx) {
   }
   function clamp(value) {return Math.max(0,Math.min(1,value));}
   function smooth(value) {const t=clamp(value);return t*t*(3-2*t);}
-  function paintTitle(g,front=99) {
+  function paintTitle(g,front=99,initialI=1) {
     for (const [i,part] of titles.entries()) {
       // The runner leaves each letter lit once it passes its left edge.
-      const alpha=smooth((front-part.x-(i===0?3:0))/4);
+      const alpha=i===0?initialI:smooth((front-part.x)/4);
       if (!alpha) continue;
       g.globalAlpha=alpha;
       letter(g,part.glyph,part.x+1,13,C.shade);
@@ -116,22 +119,30 @@ if (ctx) {
   function playIntro() {
     if(reduced.matches||document.hidden){draw(0);return;}
     const pixels=collectCharacterPixels();
-    const start=performance.now(), duration=1450;
-    function show(progress) {
+    const start=performance.now(), walkTime=1380, fadeTime=260;
+    function show(elapsed) {
       ctx.drawImage(backing,0,0);
+      const progress=clamp(elapsed/walkTime);
       const x=7+78*progress;
-      const bounce=Math.abs(Math.sin(progress*Math.PI*6))*2*(1-progress);
-      const y=19-bounce;
-      const blend=smooth((progress-.40)/.55);
-      paintTitle(ctx,x);
+      const wave=Math.sin(progress*Math.PI*12);
+      const slow=smooth((1-progress)/.18);
+      const y=19-Math.abs(wave)*1.4*slow;
+      const blend=smooth((progress-.40)/.57);
+      paintTitle(ctx,x,smooth((elapsed-walkTime)/fadeTime));
       if(blend<1){
         ctx.globalAlpha=1-blend;
-        letter(ctx,glyphs[0],Math.round(x),Math.round(y)-7,C.title);
+        const ix=Math.round(x),iy=Math.round(y),step=Math.round(2*wave*slow);
+        letter(ctx,glyphs[0],ix,iy-7,C.title);
+        line(ctx,ix,iy+6,ix-1-step,iy+9-(step<0),C.title,1);
+        line(ctx,ix+1,iy+6,ix+2+step,iy+9-(step>0),C.title,1);
       }
       if(blend>0){
         const growing=new Map(), spread=.24+.76*blend, rise=.61+.39*blend;
         for(const [dx,dy,color] of pixels){
-          const col=Math.round(x+dx*spread),row=Math.round(y+dy*rise);
+          const foot=dy>=9&&Math.abs(dx)<=7;
+          const stride=foot?Math.round((dx<0?-1:1)*wave*2*slow):0;
+          const col=Math.round(x+dx*spread)+stride;
+          const row=Math.round(y+dy*rise)-(foot&&stride>0?1:0);
           growing.set(row*W+col,color);
         }
         ctx.globalAlpha=blend;
@@ -141,9 +152,9 @@ if (ctx) {
     }
     show(0);
     function advance(now) {
-      const progress=clamp((now-start)/duration);
-      if(progress===1){introRaf=0;draw(0);return;}
-      show(progress);
+      const elapsed=Math.max(0,now-start);
+      if(elapsed>=walkTime+fadeTime){introRaf=0;draw(0);return;}
+      show(elapsed);
       introRaf=requestAnimationFrame(advance);
     }
     introRaf=requestAnimationFrame(advance);
