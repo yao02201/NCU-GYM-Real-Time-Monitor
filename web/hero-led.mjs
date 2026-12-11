@@ -16,8 +16,8 @@ if (ctx) {
   const choices = [...board.querySelectorAll('[data-led-exercise]')];
   const choiceGroup = board.querySelector('.led-exercises');
   const meter = board.querySelector('.led-energy-sr');
-  const ENERGY_MAX = 30;
-  let energy = 0, rewardRaf = 0, rewardTimer = 0, rewarding = false, starlit = false;
+  const ENERGY_MAX = 23;
+  let energy = 0, rewardRaf = 0, rewardTimer = 0, rewarding = false, starlit = false, rewardMove = 0, jumpPixels = null;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // One cycle per tap: curl, overhead triceps extension, or squat.
   // Each cycle shares the same neutral first and last poses.
@@ -62,7 +62,7 @@ if (ctx) {
   block(base,99,8,5,1,'#77b99c'); block(base,98,9,7,1,'#77b99c');
   px(base,100,7,C.trim); px(base,102,8,C.hatLight); px(base,101,10,'#b7825a');
 
-  function paintCharacter(g,index,toss=null) {
+  function paintCharacter(g,index,toss=null,pose=0,amount=0) {
     const X=85,Y=3;
     const bend=Math.min(index,6-index);
     const depth=move===2?[0,1,3,5][bend]:0;
@@ -78,17 +78,26 @@ if (ctx) {
       line(g,X+s*3,Y+22+depth,X+Math.round(knee),Y+24,C.teeDark);
       line(g,X+Math.round(knee),Y+24,X+ankle,Y+26,C.teeDark);
       block(g,X+(s<0?-6:3),Y+26,5,2,C.shoe);
-      const throwing=s===(toss?.side??-1)?toss:null;
+      const throwing=toss&&(toss.side==='both'||s===(toss.side??-1))?toss:null;
       const lift=throwing?.lift??0;
-      const elbowX=s*(7+(move===1&&bend?1:0)), elbowY=move===1&&bend?(bend===1?13:8):19-Math.round(3*lift);
-      const handX=s*side+s*Math.round(lift), handHeight=handY-Math.round(11*lift);
+      let elbowX=s*(7+(move===1&&bend?1:0)), elbowY=move===1&&bend?(bend===1?13:8):19-Math.round(3*lift);
+      let handX=s*side+s*Math.round(lift), handHeight=handY-Math.round(11*lift);
+      if(pose){
+        elbowX=s*(7+Math.round((pose===1?2:3)*amount));
+        elbowY=19-Math.round((pose===1?4:2)*amount);
+        handX=s*(7+Math.round((pose===1?-1:5)*amount));
+        handHeight=23-Math.round((pose===1?14:2)*amount);
+      }
       l(s*4,15,elbowX,elbowY,C.sleeve); l(elbowX,elbowY,handX,handHeight,C.skin);
       if(!throwing?.released){
         b(handX-3,handHeight,7,1,C.weight);
         b(handX-3,handHeight-1,2,3,C.weight); b(handX+2,handHeight-1,2,3,C.weight);
       }
     }
-    b(-4,15,10,2,C.tee); b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,1,1,C.trim); b(0,18,1,3,C.trim); b(-2,21,6,1,C.teeDark); b(0,21,2,1,C.weight);
+    const shoulder=pose===2?Math.round(2*amount):0;
+    b(-4-shoulder,15,10+2*shoulder,2,C.tee);
+    if(shoulder>0){b(-4-shoulder,15,2,1,C.hatLight);b(4+shoulder,15,2,1,C.hatLight);}
+    b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,1,1,C.trim); b(0,18,1,3,C.trim); b(-2,21,6,1,C.teeDark); b(0,21,2,1,C.weight);
   }
   function clamp(value) {return Math.max(0,Math.min(1,value));}
   function smooth(value) {const t=clamp(value);return t*t*(3-2*t);}
@@ -111,12 +120,12 @@ if (ctx) {
     ctx.drawImage(complete,0,0);
     paintEnergy(ctx);
     if(starlit)paintStar(ctx,101,4);
-    paintCharacter(ctx,index,tossedWeight?{released:true,side:tossedWeight}:null);
+    paintCharacter(ctx,index,tossedWeight?{released:true,side:tossedWeight===2?'both':tossedWeight}:null);
   }
-  function collectCharacterPixels() {
+  function collectCharacterPixels(toss=null) {
     const sprite=backing.cloneNode();
     const g=sprite.getContext('2d');
-    paintCharacter(g,0);
+    paintCharacter(g,0,toss);
     const {data}=g.getImageData(0,0,W*S,H*S);
     const pixels=[];
     for(let y=0;y<H;y++) for(let x=0;x<W;x++) {
@@ -224,11 +233,19 @@ if (ctx) {
   function setEnergy(value) {
     energy=value;
     meter.setAttribute('aria-valuenow',String(value));
+    for(const choice of choices)choice.disabled=value===ENERGY_MAX;
   }
+  const energyColors=[
+    [0,[208,165,244]], [5,[233,164,217]], [15,[245,171,147]],
+    [20,[248,197,126]], [ENERGY_MAX,[255,219,141]],
+  ];
   function paintEnergy(g) {
     // One unbroken row in the same square pixel grid as the wordmark.
     const width=43,lit=Math.round(width*energy/ENERGY_MAX);
-    const fill=energy===ENERGY_MAX?'#f5cb8a':'#d0a5f4';
+    const index=energyColors.findIndex(([count],i)=>i>0&&energy<=count);
+    const [start,a]=energyColors[index-1], [end,b]=energyColors[index];
+    const mix=(energy-start)/(end-start);
+    const fill='rgb('+a.map((c,i)=>Math.round(c+(b[i]-c)*mix)).join(',')+')';
     for(let i=0;i<width;i++)px(g,7+i,29,i<lit?fill:C.low);
   }
   function paintStar(g,x,y) {
@@ -247,12 +264,12 @@ if (ctx) {
     '...a.....a.....','...a......a....',
   ];
   const rideColors={w:'#ffe2c4',r:'#e48087',a:'#b78773',b:'#d7a27e',y:'#efc578',e:'#4d354b'};
-  function paintRide(x,y,facing) {
+  function paintRide(x,y,facing,frontOnly=false) {
     const dot=(dx,dy,c)=>px(ctx,Math.round(x+(facing>0?dx:30-dx)),Math.round(y+dy),c);
-    for(let dx=10;dx<19;dx++)dot(dx,6,'#efc578');
+    if(!frontOnly)for(let dx=10;dx<19;dx++)dot(dx,6,'#efc578');
     for(const [bitmap,left,top] of [[sleigh,0,3],[deer,15,0]]) {
       for(const [dy,row] of bitmap.entries()) for(const [dx,c] of [...row].entries()) {
-        if(c!=='.')dot(left+dx,top+dy,rideColors[c]);
+        if(c!=='.'&&(!frontOnly||(bitmap===sleigh&&dy>=3)))dot(left+dx,top+dy,rideColors[c]);
       }
     }
   }
@@ -270,13 +287,52 @@ if (ctx) {
     }
     ctx.globalAlpha=1;
   }
+  const emptyHands={side:'both',released:true};
+  const POSE_AT=3720, REWARD_LENGTH=5190, REWARD_PACE=1.16;
+  function rideCharacter(x,y,scale) {
+    jumpPixels??=collectCharacterPixels(emptyHands);
+    const mapped=new Map();
+    for(const [dx,dy,color] of jumpPixels){
+      const row=Math.round(y+dy*scale),col=Math.round(x+dx*scale);
+      if(col>=0&&col<W&&row>=0&&row<H)mapped.set(row*W+col,color);
+    }
+    for(const [key,color] of mapped)px(ctx,key%W,Math.floor(key/W),color);
+  }
+  function paintFinale(elapsed) {
+    const amount=smooth(elapsed/400);
+    if(rewardMove===2){
+      const catchAt=660, catchX=79, rideY=10;
+      const joined=elapsed>=catchAt;
+      const rideX=joined?catchX+44*clamp((elapsed-catchAt)/690):33+(catchX-33)*elapsed/catchAt;
+      paintRide(rideX,rideY,1);
+      if(joined){
+        if(rideX+6<W+8)rideCharacter(rideX+6,rideY+2,.58);
+        paintRide(rideX,rideY,1,true);
+      }else{
+        const u=clamp((elapsed-150)/(catchAt-150));
+        if(u===0)paintCharacter(ctx,0,emptyHands);
+        else rideCharacter(85,19-7*u-16*u*(1-u),1-.42*smooth(u));
+      }
+    }else{
+      const id=rewardMove===0?1:2;
+      paintCharacter(ctx,0,emptyHands,id,amount);
+      if(amount>.7){
+        const color=id===1?'#ead0f8':'#f5cd89';
+        const spots=id===1?[[73,12],[98,12]]:[[74,16],[97,16]];
+        for(const [x,y] of spots){
+          px(ctx,x,y-1,color);px(ctx,x-1,y,color);px(ctx,x,y,color);px(ctx,x+1,y,color);
+        }
+      }
+    }
+  }
   function paintReward(elapsed) {
     ctx.drawImage(complete,0,0);
     paintEnergy(ctx);
     const throwAt=3040, windup=170, air=505;
     const charge=clamp((elapsed-throwAt)/windup);
     const flight=(elapsed-throwAt-windup)/air;
-    paintCharacter(ctx,0,{side:1,lift:flight>=0?1-smooth(flight/.52):smooth(charge),released:flight>=0});
+    if(elapsed<POSE_AT)
+      paintCharacter(ctx,0,{side:'both',lift:flight>=0?1-smooth(flight/.52):smooth(charge),released:flight>=0});
     firework(28,8,(elapsed-50)/1050,'#f8cd83');
     firework(53,7,(elapsed-380)/1080,'#e9a9e7');
     firework(71,10,(elapsed-670)/960,'#addfc7');
@@ -296,19 +352,23 @@ if (ctx) {
       ctx.globalAlpha=blend;
       paintStar(ctx,x,y);
       ctx.globalAlpha=1;
+      const escapeX=77-88*flight,escapeY=15+4*flight-53*flight*(1-flight);
+      if(escapeX>-4)throwWeight(ctx,escapeX,escapeY,-flight*Math.PI*3);
     }else if(flight>=1)paintStar(ctx,101,4);
+    if(elapsed>=POSE_AT)paintFinale(elapsed-POSE_AT);
   }
   function finishReward() {
     cancelAnimationFrame(rewardRaf); clearTimeout(rewardTimer);
     rewardRaf=rewardTimer=0;
-    rewarding=false; starlit=true; tossedWeight=1;
+    rewarding=false; starlit=true; tossedWeight=2;
     setEnergy(0); draw(0);
   }
   function showStillReward() {
     ctx.drawImage(complete,0,0);
-    paintEnergy(ctx); paintCharacter(ctx,0);
+    paintEnergy(ctx);
     firework(19,8,.65,'#f8cd83'); firework(57,7,.63,'#e9a9e7');
-    paintRide(28,4,1); paintStar(ctx,101,4);
+    if(rewardMove!==2)paintRide(28,4,1);
+    paintFinale(rewardMove===2?690:450); paintStar(ctx,101,4);
     rewardTimer=setTimeout(finishReward,1450);
   }
   function playReward() {
@@ -318,8 +378,8 @@ if (ctx) {
     let start;
     function advance(now) {
       start??=now;
-      const elapsed=now-start;
-      if(elapsed>=4090){finishReward();return;}
+      const elapsed=(now-start)/REWARD_PACE;
+      if(elapsed>=REWARD_LENGTH){finishReward();return;}
       paintReward(elapsed);
       rewardRaf=requestAnimationFrame(advance);
     }
@@ -363,6 +423,7 @@ if (ctx) {
     if(rewarding||energy>=ENERGY_MAX)return;
     finishIntro();
     setEnergy(energy+1);
+    if(energy===ENERGY_MAX)rewardMove=selected;
     tossedWeight=0;
     const now=performance.now();
     cadence=Math.max(90,Math.min(330,now-lastTap));
