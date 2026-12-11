@@ -5,7 +5,7 @@ const ctx = canvas?.getContext('2d', { alpha: false });
 if (ctx) {
   const W = 106, H = 36, S = 4;
   const C = { bg: '#211831', dim: '#302442', low: '#534365', title: '#dfbef8', shade: '#8b67b3',
-    skin: '#f3ddd0', deep: '#c99ca3', blush: '#eab6bc', tee: '#bea7e9', teeDark: '#8c73ba', shoe: '#e4d1f4', weight: '#eec582' };
+    skin: '#f3ddd0', deep: '#c99ca3', blush: '#eab6bc', tee: '#ce727b', teeDark: '#864455', sleeve: '#a95765', hat: '#bd596c', hatLight: '#de818d', trim: '#fcf0d9', evergreen: '#91c9ad', shoe: '#f0dccc', weight: '#eec582' };
   const glyphs = [
     ['1','0','1','1','1','1','1'], ['000','000','000','111','000','000','000'],
     ['01110','11001','11000','11011','11001','11001','01110'],
@@ -48,6 +48,9 @@ if (ctx) {
   block(base,7,29,44,1,C.low); block(base,7,29,16,1,C.shade);
   for(let i=0;i<3;i++) px(base,8+i*3,6,i===0?'#6cc7bf':C.low);
   block(base,64,6,1,24,C.low); block(base,73,31,25,1,C.low);
+  // A couple of steady holiday lights stay clear of the moving silhouette.
+  block(base,72,8,3,1,C.evergreen); block(base,73,7,1,3,C.evergreen);
+  block(base,97,7,3,1,C.weight); block(base,98,6,1,3,C.weight);
 
   function draw(index = 0) {
     ctx.drawImage(backing,0,0);
@@ -57,7 +60,9 @@ if (ctx) {
     const b=(x,y,w,h,c)=>block(ctx,X+x,Y+y+depth,w,h,c);
     const l=(x,y,x2,y2,c)=>line(X+x,Y+y+depth,X+x2,Y+y2+depth,c);
     const [side, handY] = frames[move][index];
-    b(-3,6,7,1,C.deep); b(-4,7,9,6,C.skin); b(-2,13,5,2,C.deep);
+    b(-4,7,9,6,C.skin); b(-2,13,5,2,C.deep);
+    b(-4,4,9,2,C.hat); b(-3,3,7,1,C.hatLight); b(-2,2,6,1,C.hatLight); b(0,1,4,1,C.hatLight);
+    b(4,3,2,2,C.trim); b(-5,6,10,1,C.trim);
     b(-2,9,1,1,C.bg); b(2,9,1,1,C.bg); b(-3,11,1,1,C.blush); b(3,11,1,1,C.blush); b(0,11,1,1,C.deep);
     for(const s of [-1,1]) {
       const ankle=s*4, knee=s*(4+depth*.6);
@@ -65,11 +70,11 @@ if (ctx) {
       line(X+Math.round(knee),Y+24,X+ankle,Y+26,C.teeDark);
       block(ctx,X+(s<0?-6:3),Y+26,5,2,C.shoe);
       const elbowX=s*(7+(move===1&&bend?1:0)), elbowY=19-(move===1?bend*3:0), handX=s*side;
-      l(s*4,15,elbowX,elbowY,C.deep); l(elbowX,elbowY,handX,handY,C.skin);
+      l(s*4,15,elbowX,elbowY,C.sleeve); l(elbowX,elbowY,handX,handY,C.skin);
       b(handX-3,handY,7,1,C.weight);
       b(handX-3,handY-1,2,3,C.weight); b(handX+2,handY-1,2,3,C.weight);
     }
-    b(-4,15,10,2,C.tee); b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,2,5,C.shoe);
+    b(-4,15,10,2,C.tee); b(-3,17,8,5,C.tee); b(-3,22,8,2,C.teeDark); b(0,16,1,5,C.trim); b(-2,21,6,1,C.teeDark); b(0,21,2,1,C.weight);
   }
   function setPose(index) {
     if (index !== drawn) { draw(index); drawn = index; }

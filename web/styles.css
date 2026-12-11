@@ -189,7 +189,9 @@
 .led-screen{position:relative;border-radius:7px;overflow:hidden;background:#211831}
 .led-screen canvas{display:block;width:100%;height:auto;aspect-ratio:106/36;image-rendering:pixelated}
 .led-lifter{position:absolute;inset:0 1% 0 63%;border:0;border-radius:7px;background:transparent;padding:0;touch-action:manipulation}
-@media(hover:hover){.hero-led .led-lifter:hover:not(:disabled){background:#c6abf313}}
+.hero-led .led-lifter{-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.hero-led .led-lifter:hover:not(:disabled),.hero-led .led-lifter:active{background:transparent}
+@media(hover:hover) and (pointer:fine){.hero-led .led-lifter:hover:not(:disabled){background:#c6abf313}}
 .hero-led .led-lifter:focus-visible{outline:2px solid #e4c6fc;outline-offset:-3px}
 @media(min-width:761px){
   .hero .live-card{display:flex;flex-direction:column;justify-content:center}
