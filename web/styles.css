@@ -152,7 +152,7 @@
   .heat-mobile-cell.best-cell{border-color:transparent;box-shadow:none}
   .heat-mobile-cell[aria-pressed="true"],.heat-mobile-cell.best-cell[aria-pressed="true"]{border-color:var(--purple);box-shadow:0 0 0 1px var(--purple)}
   .heat-mobile-cell strong{font-size:.75rem;font-variant-numeric:tabular-nums}
-  .heat-mobile-cell .cell-star{position:absolute;top:0;right:3px;font-size:.62rem;line-height:1}
+  .heat-mobile-cell .cell-star{position:absolute;top:0;right:3px;font-size:.62rem;line-height:1;color:var(--purple);text-shadow:0 0 1px #fff,0 0 2px #fff,.45px 0 #fff,-.45px 0 #fff}
   .best-hours-head,.best-hours .best-hour{display:grid;grid-template-columns:minmax(3.2em,1fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;text-align:right}
   .best-hours-head{margin-top:16px;padding:6px 8px;color:var(--muted);font-size:.72rem}
   .best-hours-head :first-child,.best-hour .weekday{text-align:left}
