@@ -328,3 +328,11 @@
   #filters {max-width:42rem;gap:16px}
   #filters .period-inputs {column-gap:16px}
 }
+
+/* Align the first summary label with the quiet-hour panel heading. */
+#explore #summary {padding-inline-start:33px}
+@media(max-width:1100px){#explore #summary {padding-inline-start:25px}}
+@media(max-width:760px){
+  #explore #summary {padding-inline-start:19px}
+  #explore #summary > div + div {padding-inline-start:clamp(6px,2vw,9px)}
+}
