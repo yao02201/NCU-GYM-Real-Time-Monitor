@@ -1,5 +1,5 @@
 import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261212-expected-occupancy';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261212-quick-reading';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
 import {LiveClient} from './live.mjs?v=20261211-stable-live';
 
@@ -161,13 +161,13 @@ function placeMobileHeatPopover() {
   const y=above>=pad?above:below<=maxTop?below:Math.max(pad,Math.min(maxTop,above));
   popup.style.left=left+'px';popup.style.top=y+'px';
 }
-function showMobileHeatPopover(button,message,expected) {
+function showMobileHeatPopover(button,heading,rows) {
   if(button===heatAnchor){closeMobileHeatPopover();return;}
   closeMobileHeatPopover();
-  const popup=$('mobile-heat-popover'), [heading,body]=message.split('\n');
+  const popup=$('mobile-heat-popover');
   heatAnchor=button;
   button.setAttribute('aria-pressed','true');
-  popup.replaceChildren(text('strong',heading),text('span',body),text('span',expected));
+  popup.replaceChildren(text('strong',heading),...rows.map(row=>text('span',row)));
   popup.hidden=false;
   placeMobileHeatPopover();
   if(!heatMotion.matches&&heatAnchor){
@@ -210,12 +210,15 @@ function renderMobileHeatmap() {
       const button=text('button','','heat-mobile-cell'), value=cell.probability, message=heatMessage(cell);
       button.type='button';button.style.setProperty('--cell',value===null?'#eeedf2':heatColor(value));button.classList.toggle('dark-cell',value!==null&&value>.76);
       const isBest=best?.start===cell.start;
-      const expected=Number.isFinite(cell.average)?t('expectedOccupancy',{count:formatNumber(Math.round(cell.average))}):t('expectedOccupancyUnknown');
+      const rounded=Number.isFinite(cell.average)?Math.round(cell.average):null;
+      const expected=rounded===null?t('expectedOccupancyUnknown'):t(rounded===1?'expectedOccupancyOne':'expectedOccupancy',{count:formatNumber(rounded)});
+      const probability=value===null?t('notEnough'):t('comfortable',{percent:Math.round(value*100)});
+      const samples=t(cell.days===1?'sampleDayOne':'sampleDays',{days:formatNumber(cell.days)});
       button.classList.toggle('best-cell',isBest);
       button.setAttribute('aria-label',message+' · '+expected+(isBest?' · '+t('bestHour'):''));button.setAttribute('aria-pressed','false');
       if(isBest){const star=text('span','★','cell-star');star.setAttribute('aria-hidden','true');button.append(star);}
       button.append(text('strong',value===null?'—':String(Math.round(value*100))+'%'));
-      button.addEventListener('click',()=>showMobileHeatPopover(button,message,expected));
+      button.addEventListener('click',()=>showMobileHeatPopover(button,message.split('\n')[0],[expected,probability,samples]));
       nodes.push(button);
     }
   }
