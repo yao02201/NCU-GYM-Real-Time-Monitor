@@ -8,8 +8,8 @@
   <title>i-GYM · Real Time Monitor</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211-mobile-stars">
-  <script type="module" src="app.mjs?v=20261211-hide-empty-reading"></script>
+  <link rel="stylesheet" href="styles.css?v=20261212-heat-popover">
+  <script type="module" src="app.mjs?v=20261212-heat-popover"></script>
   <script type="module" src="hero-led.mjs?v=20261211-shoulders"></script>
 </head>
 <body>
@@ -111,6 +111,7 @@
 
     <footer><div><a class="footer-brand" href="./">i-GYM</a><p data-i18n="footerSlogan">Less waiting. More lifting.</p></div><div><p><span data-i18n="independent">Real-time occupancy data from</span> <a href="https://pe.ncu.edu.tw/about/66.html" data-i18n="sourceName">NCU PE Office</a></p><p><span data-i18n="footerWeatherCredit">Weather forecast from</span> <a href="https://www.cwa.gov.tw/V8/C/L/AgriM/AgriM.html?PID=M081" data-i18n="footerWeatherSource">CWA · NCU</a></p><p id="footer-contribute"></p><p id="archive-span" class="archive-span" data-i18n="archiveLoading">Loading your crowd archive…</p></div></footer>
   </main>
+  <div id="mobile-heat-popover" class="mobile-heat-popover" aria-hidden="true" hidden></div>
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
   <noscript><p class="notice" data-i18n="noscript">Enable JavaScript to explore the charts. CSV records are also available on GitHub.</p></noscript>
 </body>

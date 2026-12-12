@@ -143,12 +143,49 @@ function heatColor(value) {
 function heatMessage(cell) {
   return `${weekdayNames()[cell.weekday]} · ${clock(cell.start)}–${clock(cell.start+result.durationMinutes*60)}\n${cell.probability===null?t('notEnough'):t('comfortable',{percent:Math.round(cell.probability*100)})} · ${t('sampleDays',{days:cell.days})}${cell.sparseDays?t('sparseDays',{days:cell.sparseDays}):''}`;
 }
+let heatAnchor=null;
+const heatMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function closeMobileHeatPopover() {
+  if(!heatAnchor)return;
+  heatAnchor.setAttribute('aria-pressed','false');
+  heatAnchor=null;
+  $('mobile-heat-popover').hidden=true;
+}
+function placeMobileHeatPopover() {
+  if(!heatAnchor)return;
+  const popup=$('mobile-heat-popover'), r=heatAnchor.getBoundingClientRect(), pad=12, gap=8;
+  if(!heatAnchor.isConnected||r.width===0||r.bottom<0||r.top>innerHeight){closeMobileHeatPopover();return;}
+  const left=Math.max(pad,Math.min(r.left+r.width/2-popup.offsetWidth/2,document.documentElement.clientWidth-popup.offsetWidth-pad));
+  const above=r.top-popup.offsetHeight-gap, below=r.bottom+gap;
+  const maxTop=innerHeight-popup.offsetHeight-pad;
+  const y=above>=pad?above:below<=maxTop?below:Math.max(pad,Math.min(maxTop,above));
+  popup.style.left=left+'px';popup.style.top=y+'px';
+}
+function showMobileHeatPopover(button,message) {
+  if(button===heatAnchor){closeMobileHeatPopover();return;}
+  closeMobileHeatPopover();
+  const popup=$('mobile-heat-popover'), [heading,body]=message.split('\n');
+  heatAnchor=button;
+  button.setAttribute('aria-pressed','true');
+  popup.replaceChildren(text('strong',heading),text('span',body));
+  popup.hidden=false;
+  placeMobileHeatPopover();
+  if(!heatMotion.matches&&heatAnchor){
+    popup.getAnimations().forEach(animation=>animation.cancel());
+    popup.animate([{opacity:0,transform:'translateY(4px) scale(.98)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:155,easing:'ease-out'});
+  }
+}
+document.addEventListener('pointerdown',event=>{if(heatAnchor&&!event.target.closest('.heat-mobile-cell'))closeMobileHeatPopover();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobileHeatPopover();});
+window.addEventListener('scroll',placeMobileHeatPopover,{passive:true});
+window.addEventListener('resize',placeMobileHeatPopover,{passive:true});
 function chooseHeatWeekday(index) {
   activeHeatWeekday=index;
   renderMobileHeatmap();
   $('heat-mobile-detail').textContent=t('mobileHeatHint',workoutArgs(result.durationMinutes));
 }
 function renderMobileHeatmap() {
+  closeMobileHeatPopover();
   if(!result)return;
   $('heat-weekdays').replaceChildren(...weekdayNames().map((name,index)=>{
     const button=text('button',name);button.type='button';button.setAttribute('aria-pressed',String(index===activeHeatWeekday));
@@ -158,7 +195,7 @@ function renderMobileHeatmap() {
   const best=result.best[activeHeatWeekday], bestLine=$('heat-mobile-best');
   bestLine.hidden=false;
   bestLine.textContent=best?t('bestForDay',{weekday:weekdayNames()[activeHeatWeekday],time:clock(best.start)}):t('noBestForDay',{weekday:weekdayNames()[activeHeatWeekday]});
-  const grid=$('heat-mobile-cells'), nodes=[text('div','')], buttons=[];
+  const grid=$('heat-mobile-cells'), nodes=[text('div','')];
   for(let minute=0;minute<60;minute+=10)nodes.push(text('div',':'+String(minute).padStart(2,'0'),'heat-grid-heading'));
   const byHour=new Map();
   for(const cell of result.heatmap[activeHeatWeekday]) {
@@ -175,14 +212,11 @@ function renderMobileHeatmap() {
       button.type='button';button.style.setProperty('--cell',value===null?'#eeedf2':heatColor(value));button.classList.toggle('dark-cell',value!==null&&value>.76);
       const isBest=best?.start===cell.start;
       button.classList.toggle('best-cell',isBest);
-      button.setAttribute('aria-label',message+(isBest?' · '+t('bestHour'):''));button.setAttribute('aria-pressed','false');button.title=message;
+      button.setAttribute('aria-label',message+(isBest?' · '+t('bestHour'):''));button.setAttribute('aria-pressed','false');
       if(isBest){const star=text('span','★','cell-star');star.setAttribute('aria-hidden','true');button.append(star);}
       button.append(text('strong',value===null?'—':String(Math.round(value*100))+'%'));
-      button.addEventListener('click',()=>{
-        $('heat-detail').textContent=message.replaceAll('\n',' · ');$('heat-mobile-detail').textContent=message.replaceAll('\n',' · ');
-        for(const other of buttons)other.setAttribute('aria-pressed',String(other===button));
-      });
-      nodes.push(button);buttons.push(button);
+      button.addEventListener('click',()=>showMobileHeatPopover(button,message));
+      nodes.push(button);
     }
   }
   grid.replaceChildren(...nodes);
