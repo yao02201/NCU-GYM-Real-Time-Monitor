@@ -1,5 +1,5 @@
 import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261211-no-current';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261212-expected-occupancy';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
 import {LiveClient} from './live.mjs?v=20261211-stable-live';
 
@@ -161,13 +161,13 @@ function placeMobileHeatPopover() {
   const y=above>=pad?above:below<=maxTop?below:Math.max(pad,Math.min(maxTop,above));
   popup.style.left=left+'px';popup.style.top=y+'px';
 }
-function showMobileHeatPopover(button,message) {
+function showMobileHeatPopover(button,message,expected) {
   if(button===heatAnchor){closeMobileHeatPopover();return;}
   closeMobileHeatPopover();
   const popup=$('mobile-heat-popover'), [heading,body]=message.split('\n');
   heatAnchor=button;
   button.setAttribute('aria-pressed','true');
-  popup.replaceChildren(text('strong',heading),text('span',body));
+  popup.replaceChildren(text('strong',heading),text('span',body),text('span',expected));
   popup.hidden=false;
   placeMobileHeatPopover();
   if(!heatMotion.matches&&heatAnchor){
@@ -210,11 +210,12 @@ function renderMobileHeatmap() {
       const button=text('button','','heat-mobile-cell'), value=cell.probability, message=heatMessage(cell);
       button.type='button';button.style.setProperty('--cell',value===null?'#eeedf2':heatColor(value));button.classList.toggle('dark-cell',value!==null&&value>.76);
       const isBest=best?.start===cell.start;
+      const expected=Number.isFinite(cell.average)?t('expectedOccupancy',{count:formatNumber(Math.round(cell.average))}):t('expectedOccupancyUnknown');
       button.classList.toggle('best-cell',isBest);
-      button.setAttribute('aria-label',message+(isBest?' · '+t('bestHour'):''));button.setAttribute('aria-pressed','false');
+      button.setAttribute('aria-label',message+' · '+expected+(isBest?' · '+t('bestHour'):''));button.setAttribute('aria-pressed','false');
       if(isBest){const star=text('span','★','cell-star');star.setAttribute('aria-hidden','true');button.append(star);}
       button.append(text('strong',value===null?'—':String(Math.round(value*100))+'%'));
-      button.addEventListener('click',()=>showMobileHeatPopover(button,message));
+      button.addEventListener('click',()=>showMobileHeatPopover(button,message,expected));
       nodes.push(button);
     }
   }
