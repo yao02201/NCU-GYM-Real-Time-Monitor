@@ -281,7 +281,8 @@ async function loadDays(dates) {
 async function updateRange() {
   if (!manifest) return;
   const token=++rangeToken, from=$('date-from').value, to=$('date-to').value;
-  $('notice').classList.remove('error');
+  $('notice').classList.remove('error','excluded-only');
+  $('notice-excluded').textContent='';
   if (!$('filters').checkValidity() || !from || !to || from>to) {
     $('notice').textContent=t('invalidRange');
     $('notice').classList.add('error'); $('download-range').disabled=true; return;
@@ -300,13 +301,19 @@ async function updateRange() {
     const notes=[];
     if(!dates.length)notes.push(t('noRange'));
     else if(result.best.every(v=>!v))notes.push(t('noHours'));
-    if(result.excluded)notes.push(t('excludedSummary',{count:formatNumber(result.excluded)}));
-    $('notice').textContent=notes.join(' · ');
+    const excluded=result.excluded?t('excludedSummary',{count:formatNumber(result.excluded)}):'';
+    const notice=$('notice');
+    notice.textContent=notes.join(' · ');
+    if(excluded)notice.append(text('span',(notes.length?' · ':'')+excluded,'excluded-inline'));
+    notice.classList.toggle('excluded-only',Boolean(excluded&&!notes.length));
+    $('notice-excluded').textContent=excluded;
     renderWorkoutCopy();
     renderHeatmap(); renderAverage(); renderDailyChart();
     $('download-range').disabled=!days.length;
   } catch(error) {
     if(token!==rangeToken)return;
+    $('notice').classList.remove('excluded-only');
+    $('notice-excluded').textContent='';
     $('notice').textContent=t('historyError');
     $('notice').classList.add('error');
   } finally {if(token===rangeToken)$('explore').setAttribute('aria-busy','false');}

@@ -346,3 +346,11 @@
   #filters .period-inputs input::-webkit-date-and-time-value {margin:0;text-align:left}
   #filters .period-inputs input::-webkit-calendar-picker-indicator {padding:0;margin:0;inline-size:12px}
 }
+
+/* Show the exclusion total inside More on desktop, and keep the mobile notice. */
+#notice-excluded:empty {display:none}
+#notice-excluded {min-height:0;margin:0}
+@media(min-width:761px){
+  #notice > .excluded-inline,#notice.excluded-only {display:none}
+}
+@media(max-width:760px){#notice-excluded {display:none}}
