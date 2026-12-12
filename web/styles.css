@@ -250,9 +250,9 @@
 .live-weather-ranges .live-weather-rain {color:var(--purple)}
 @media(max-width:760px){
   .hero .live-card {padding-inline:18px}
-  .live-content {display:grid;grid-template-columns:minmax(0,1fr) minmax(52%,max-content);grid-template-areas:"forecast occupancy";align-items:start;gap:8px;margin-top:12px}
-  .live-occupancy {grid-area:occupancy;min-width:0;text-align:right}
-  .live-card .live-reading {justify-content:flex-end;gap:3px;margin:0}
+  .live-content {display:grid;grid-template-columns:minmax(52%,max-content) minmax(0,1fr);grid-template-areas:"occupancy forecast";align-items:start;gap:8px;margin-top:12px}
+  .live-occupancy {grid-area:occupancy;min-width:0;text-align:left}
+  .live-card .live-reading {justify-content:flex-start;gap:3px;margin:0}
   .live-card .live-number {display:flex;align-items:baseline;gap:4px;white-space:nowrap}
   .live-card .live-number strong {font-size:clamp(3rem,13.5vw,4rem);letter-spacing:-.065em;font-variant-numeric:tabular-nums}
   .live-card .live-number span {font-size:.75rem;line-height:1.2}
