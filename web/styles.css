@@ -295,3 +295,4 @@
 #explore #summary strong {font-variant-numeric:tabular-nums;line-height:1.15}
 #explore #summary span {max-width:none;line-height:1.35}
 @media(max-width:760px){#explore #summary strong {font-size:clamp(1.18rem,5.8vw,1.5rem)}}
+@media(max-width:760px){#explore #notice:empty + #summary {margin-top:26px}}
