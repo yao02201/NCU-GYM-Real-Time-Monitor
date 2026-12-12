@@ -145,7 +145,6 @@
   .desktop-heat-legend{display:none}
   .mobile-heat-legend{display:flex;margin:8px 0 7px;gap:6px 14px;flex-wrap:wrap}
   .heat-mobile-best{margin:10px 0 0;color:var(--purple);font-weight:700}
-  .heat-mobile-detail{position:static;min-height:0;padding:6px 0}
   .heat-mobile-cells{display:grid;grid-template-columns:max-content repeat(6,minmax(0,1fr));gap:4px;align-items:stretch}
   .heat-grid-heading{display:grid;align-items:center;text-align:center;color:var(--muted);font-size:.72rem;white-space:nowrap}
   .heat-mobile-cell{position:relative;min-width:0;padding:4px 1px;min-height:43px;border:1px solid transparent;box-shadow:none}

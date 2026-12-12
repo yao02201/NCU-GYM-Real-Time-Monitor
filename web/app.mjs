@@ -26,7 +26,7 @@ const workoutMinutes = () => Number($('workout-time').value);
 const workoutArgs = (minutes = workoutMinutes()) => ({limit:$('threshold').value,minutes,hours:minutes/60,denseSamples:45*minutes/60,sparseSamples:10*minutes/60});
 function renderWorkoutCopy() {
   const args = workoutArgs();
-  for(const key of ['heatSubtitle','comfortRule','samplingMethod','mobileHeatHint'])
+  for(const key of ['heatSubtitle','comfortRule','samplingMethod'])
     document.querySelectorAll(`[data-i18n="${key}"]`).forEach(node=>{node.textContent=t(key,args);});
   $('heat-chart').setAttribute('aria-label',t('heatLabel',args));
 }
@@ -182,7 +182,6 @@ window.addEventListener('resize',placeMobileHeatPopover,{passive:true});
 function chooseHeatWeekday(index) {
   activeHeatWeekday=index;
   renderMobileHeatmap();
-  $('heat-mobile-detail').textContent=t('mobileHeatHint',workoutArgs(result.durationMinutes));
 }
 function renderMobileHeatmap() {
   closeMobileHeatPopover();
