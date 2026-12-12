@@ -318,3 +318,13 @@
   .best-hours-table th,.best-hours-table td {padding-inline:4px}
   .best-hours-table .best-day-button {min-height:36px}
 }
+
+/* Put workout choices first and keep the preset and dates on their own rows. */
+#filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+#filters :is(.preset-field,.period-fields) {grid-column:1/-1}
+#filters .presets {max-width:none}
+#filters .period-inputs {column-gap:12px}
+@media(min-width:761px){
+  #filters {max-width:42rem;gap:16px}
+  #filters .period-inputs {column-gap:16px}
+}
