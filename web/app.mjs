@@ -1,5 +1,5 @@
 import {hasDailyData, coverage, OPEN, CLOSE, weekday, clock, mean, cleanPoints, analyze, segments, filterInactive, dateRangeForPreset} from './analysis.mjs?v=20261211-fast-live';
-import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261212-quick-reading';
+import {language, locale, weekdayNames, t, setLanguage, archiveSummary} from './i18n.mjs?v=20261212-weekly-table';
 import {composeChartSVG} from './chart_export.mjs?v=20261211-fast-live';
 import {LiveClient} from './live.mjs?v=20261211-stable-live';
 
@@ -190,7 +190,10 @@ function renderMobileHeatmap() {
     const button=text('button',name);button.type='button';button.setAttribute('aria-pressed',String(index===activeHeatWeekday));
     button.addEventListener('click',()=>chooseHeatWeekday(index));return button;
   }));
-  for(const [i,el] of [...$('best-hours').children].entries())el.setAttribute('aria-pressed',String(i===activeHeatWeekday));
+  for(const [i,row] of [...$('best-hours').rows].entries()){
+    row.classList.toggle('is-selected',i===activeHeatWeekday);
+    row.querySelector('button').setAttribute('aria-pressed',String(i===activeHeatWeekday));
+  }
   const best=result.best[activeHeatWeekday], bestLine=$('heat-mobile-best');
   bestLine.hidden=false;
   bestLine.textContent=best?t('bestForDay',{weekday:weekdayNames()[activeHeatWeekday],time:clock(best.start)}):t('noBestForDay',{weekday:weekdayNames()[activeHeatWeekday]});
@@ -248,21 +251,19 @@ function renderHeatmap() {
     svg.append(svgNode('text',{x:left+(index+.5)*cellWidth,y:height-bottom+23,'text-anchor':'middle'},`${String(hour).padStart(2,'0')}:00`));
   }
   svg.append(svgNode('text',{x:width/2,y:height-1,'text-anchor':'middle',class:'axis-title'},t('workoutStart',workoutArgs(result.durationMinutes))));
+  const occupancyFormat=new Intl.NumberFormat(locale(),{maximumFractionDigits:1});
+  const number=value=>Number.isFinite(value)?occupancyFormat.format(value):'—';
   $('best-hours').replaceChildren(...result.best.map((best,w)=>{
-    const el=text('button','', 'best-hour');el.type='button';
-    const number=value=>value==null?'—':new Intl.NumberFormat(locale(),{maximumFractionDigits:1,minimumFractionDigits:1}).format(value);
-    el.append(
-      text('span',weekdayNames()[w],'weekday'),
-      text('small',t('bestTime'),'best-label'),
-      text('strong',best?clock(best.start):'—','best-start'),
-      text('small',t('expectedPeople'),'best-label'),
-      text('span',best?`${number(best.average)} ${t('people')}`:'—','best-count'),
-      text('small',`σ = ${number(best?.deviation)}`,'best-sigma'),
-      text('small',`n = ${best?.days??0}`,'best-samples'),
-    );
-    if(!best) el.setAttribute('aria-label',t('noBestForDay',{weekday:weekdayNames()[w]}));
-    el.addEventListener('click',()=>chooseHeatWeekday(w));
-    return el;
+    const row=text('tr',''), label=text('th',''), el=text('button',weekdayNames()[w],'best-day-button');
+    label.scope='row';
+    el.type='button';
+    el.setAttribute('aria-pressed',String(w===activeHeatWeekday));
+    if(!best)el.setAttribute('aria-label',t('noBestForDay',{weekday:weekdayNames()[w]}));
+    label.append(el);
+    row.append(label,text('td',best?clock(best.start):'—','best-start'),text('td',number(best?.average)),
+      text('td',number(best?.deviation)),text('td',formatNumber(best?.days??0)));
+    row.addEventListener('click',()=>chooseHeatWeekday(w));
+    return row;
   }));
   renderMobileHeatmap();
 }
