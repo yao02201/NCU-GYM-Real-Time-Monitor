@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -25,15 +27,20 @@ def allowed_feed(url: str) -> bool:
     return parsed.scheme == "https" and parsed.hostname == "docs.google.com" and parsed.path.startswith("/spreadsheets/") and "/pub" in parsed.path
 
 
-def append_reading(data_dir: Path, now: datetime, count: int) -> bool:
-    """Avoid duplicate collection in the same minute (e.g. manual retries)."""
+def append_reading(data_dir: Path, now: datetime, count: int, interval_minutes: int = 1) -> bool:
+    """Keep at most one observation per time slot across primary/backup retries."""
+    if interval_minutes not in (1, 5, 10, 15, 30, 60):
+        raise ValueError("Unsupported collection interval")
     data_dir.mkdir(parents=True, exist_ok=True)
     path = data_dir / f"gym_count_{now:%Y-%m-%d}.csv"
     stamp = now.strftime("%Y-%m-%d %H:%M:%S")
     if path.exists():
         with path.open(encoding="utf-8-sig", newline="") as handle:
-            if any(row.get("timestamp", "")[:16] == stamp[:16] for row in csv.DictReader(handle)):
-                return False
+            for row in csv.DictReader(handle):
+                previous = row.get("timestamp", "")
+                if (previous[:13] == stamp[:13] and previous[14:16].isdigit()
+                        and int(previous[14:16]) // interval_minutes == now.minute // interval_minutes):
+                    return False
     new = not path.exists() or path.stat().st_size == 0
     with path.open("a", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
@@ -43,15 +50,19 @@ def append_reading(data_dir: Path, now: datetime, count: int) -> bool:
     return True
 
 
-def collect(data_dir: Path, session=None, now: datetime | None = None) -> dict:
-    session = session or requests.Session()
+def collect(data_dir: Path, session=None, now: datetime | None = None, interval_minutes: int = 1) -> dict:
+    if session is None:
+        session = requests.Session()
+        retry = Retry(total=2, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504],
+                      allowed_methods=["GET"], respect_retry_after_header=False)
+        session.mount("https://", HTTPAdapter(max_retries=retry))
     now = (now or datetime.now(TAIPEI)).astimezone(TAIPEI)
     path = data_dir / "live_status.json"
     previous = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     config_path = ROOT / "gym_feed.json"
     config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.exists() else {}
     feed_url = previous.get("csv_url") or config.get("csv_url")
-    result = {"captured_at": now.isoformat(), "source": PAGE_URL, "csv_url": feed_url if feed_url and allowed_feed(feed_url) else None, "status": "closed", "count": None}
+    result = {"captured_at": now.isoformat(), "source": PAGE_URL, "csv_url": feed_url if feed_url and allowed_feed(feed_url) else None, "status": "closed", "count": None, "recorded": False, "interval_minutes": interval_minutes}
     if is_regular_open_time(now):
         try:
             # Reuse the last securely discovered published feed if the official
@@ -73,7 +84,7 @@ def collect(data_dir: Path, session=None, now: datetime | None = None) -> dict:
             response.encoding = "utf-8"
             count = parse_gym_count(response.text)
             result.update(status="valid", count=count)
-            append_reading(data_dir, now, count)
+            result["recorded"] = append_reading(data_dir, now, count, interval_minutes)
         except GymCountUnavailable:
             result["status"] = "unavailable"
         except requests.exceptions.SSLError:
@@ -89,9 +100,12 @@ def collect(data_dir: Path, session=None, now: datetime | None = None) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "gym_count")
+    parser.add_argument("--interval-minutes", type=int, choices=(1, 5, 10, 15, 30, 60), default=30)
     args = parser.parse_args()
-    result = collect(args.data_dir)
-    print(f"Official source: {result['status']} at {result['captured_at']}; count={result['count']}")
+    result = collect(args.data_dir, interval_minutes=args.interval_minutes)
+    print(f"Official source: {result['status']} at {result['captured_at']}; count={result['count']}; recorded={result['recorded']}")
+    if result["status"] not in {"valid", "closed", "unavailable"}:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

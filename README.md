@@ -62,6 +62,14 @@ Crowd patterns may reflect more than opening hours: class schedules, campus rout
 
 ## Get started
 
+### Web archive collection
+
+Cloud collection uses **30-minute snapshots**, with an independent [Cloudflare clock](cloud/collector-trigger/README.md) and GitHub's schedule as backup. The Cloudflare clock must be deployed and connected before it is active. Both paths use the same half-hour deduplication. Opening hours: 09:00–20:50 Taipei.
+
+The desktop recorder saves minute-level data locally; push those CSV files to include them in the shared archive. Half-hour snapshots appear in the calendar, but do not meet the coverage requirement for comfortable-hour statistics.
+
+**中文：** 雲端每 30 分鐘取樣，Cloudflare 為獨立排程、GitHub 為備援；Cloudflare 需完成部署才會啟用。桌面工具的分鐘紀錄仍保存在本機，推送後才會進入網站。半小時取樣可供日曆查看，不會被當作完整一小時的舒適率樣本。
+
 **Windows · Python 3.10+ with Tkinter**
 
 ```powershell

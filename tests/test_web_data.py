@@ -4,12 +4,12 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import requests
 
 from tools.build_web_data import export_data
-from tools.collect_snapshot import TAIPEI, allowed_feed, append_reading, collect
+from tools.collect_snapshot import TAIPEI, allowed_feed, append_reading, collect, main
 
 
 class WebDataTests(unittest.TestCase):
@@ -59,6 +59,31 @@ class WebDataTests(unittest.TestCase):
         now = datetime(2026, 12, 1, 9, 0, tzinfo=TAIPEI)
         self.assertTrue(append_reading(self.logs, now, 0))
         self.assertFalse(append_reading(self.logs, now.replace(second=40), 10))
+
+    def test_primary_backup_and_retry_share_half_hour_slots(self):
+        now = datetime(2026, 12, 1, 9, 3, tzinfo=TAIPEI)
+        self.assertTrue(append_reading(self.logs, now, 21, 30))
+        self.assertFalse(append_reading(self.logs, now.replace(minute=13), 24, 30))
+        self.assertFalse(append_reading(self.logs, now.replace(minute=29), 25, 30))
+        self.assertTrue(append_reading(self.logs, now.replace(minute=33), 28, 30))
+        self.assertFalse(append_reading(self.logs, now.replace(minute=43), 31, 30))
+        self.assertTrue(append_reading(self.logs, now.replace(hour=10), 35, 30))
+        with next(self.logs.glob('*.csv')).open(encoding='utf-8', newline='') as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual([int(row['count']) for row in rows], [21, 28, 35])
+
+    def test_deduplication_does_not_skip_the_next_date(self):
+        now = datetime(2026, 12, 1, 9, 3, tzinfo=TAIPEI)
+        self.assertTrue(append_reading(self.logs, now, 20, 30))
+        self.assertTrue(append_reading(self.logs, now.replace(day=2), 30, 30))
+
+    def test_cli_reports_source_failure_instead_of_a_successful_run(self):
+        with patch('sys.argv', ['collect_snapshot.py']), patch('builtins.print'), patch('tools.collect_snapshot.collect') as snapshot:
+            snapshot.return_value = {'status':'offline', 'captured_at':'2026-12-01T09:03:00+08:00', 'count':None, 'recorded':False}
+            with self.assertRaises(SystemExit) as failure:
+                main()
+            self.assertEqual(failure.exception.code, 1)
+            snapshot.assert_called_once_with(Path(__file__).resolve().parents[1] / 'gym_count', interval_minutes=30)
 
     def test_no_record_outside_hours(self):
         session = Mock()

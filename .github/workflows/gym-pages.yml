@@ -13,13 +13,16 @@ on:
       - 'tests/test_weather.py'
       - 'tools/collect_snapshot.py'
       - 'tests/test_web_data.py'
+      - 'cloud/collector-trigger/**'
+      - 'tests/collector_trigger.test.mjs'
       - 'tests/web*.test.mjs'
       - '.github/workflows/gym-pages.yml'
   workflow_dispatch:
   schedule:
-    # UTC 01–12 = Taipei 09–20. Offset from the top of the hour.
-    # GitHub schedules are best-effort, not an exact five-minute clock.
-    - cron: '3-58/5 1-12 * * *'
+    # Backup: Taipei 09:13, 09:43, ... 20:43, every 30 minutes.
+    # Cloudflare dispatches at :03/:33; the collector deduplicates each half-hour.
+    # GitHub schedules are best-effort and can be delayed or dropped.
+    - cron: '13,43 1-12 * * *'
 
 concurrency:
   group: gym-archive-pages
@@ -52,9 +55,10 @@ jobs:
           python -m unittest discover -s tests -p test_web_data.py -v
           python -m unittest discover -s tests -p test_weather.py -v
           node --test tests/web*.test.mjs
+          node --test tests/collector_trigger.test.mjs
       - name: Capture official count
         if: github.event_name != 'push'
-        run: python tools/collect_snapshot.py
+        run: python tools/collect_snapshot.py --interval-minutes 30
       - name: Preserve new observations
         if: github.event_name != 'push'
         run: |

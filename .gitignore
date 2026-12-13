@@ -6,3 +6,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
+cloud/**/.wrangler/
+cloud/**/node_modules/
+cloud/**/.dev.vars*
+cloud/**/.env*
