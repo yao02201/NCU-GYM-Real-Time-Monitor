@@ -23,33 +23,66 @@
   <script type="module" src="app.mjs?v=20261212-more-notice"></script>
   <script type="module" src="hero-led.mjs?v=20261211-shoulders"></script>
   <style id="igym-winter-snow">
-    /* Decorative snow is scoped to the hero; the charts stay still. */
-    .hero{position:relative;isolation:isolate}
-    .hero > .hero-copy,.hero > #hero-tagline,.hero > .live-card{z-index:1}
-    .igym-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}
-    .igym-snow--air{inset:0 -10px;z-index:0;--snow-color:#a58cc8;--snow-glint:#ffffff;--snow-fall:310px}
-    .igym-snow--led{z-index:1;--snow-color:#f4ebff;--snow-glint:#c5a7ed;--snow-fall:145px;
-      -webkit-mask-image:linear-gradient(#000 0%,#000 40%,transparent 91%);
-      mask-image:linear-gradient(#000 0%,#000 40%,transparent 91%)}
-    .igym-snow i{position:absolute;top:-12px;left:var(--x);width:var(--size);height:var(--size);
-      border-radius:50%;background:var(--snow-color);box-shadow:0 0 4px var(--snow-glint);
-      animation:igym-snowfall var(--duration) linear var(--delay) infinite}
-    @keyframes igym-snowfall{
+    /* Snow belongs to the page backdrop, beneath the existing UI. */
+    body{isolation:isolate}
+    .igym-snow--page{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
+    .igym-snow--page i{position:absolute;top:-14px;left:var(--x);width:var(--size);height:var(--size);
+      border-radius:50%;background:var(--tint);box-shadow:0 0 var(--glow) var(--tint);
+      animation:igym-page-snowfall var(--duration) linear var(--delay) infinite}
+    @keyframes igym-page-snowfall{
       0%{transform:translate3d(0,0,0);opacity:0}
-      15%{opacity:var(--alpha)}
-      46%{transform:translate3d(var(--sway),calc(var(--snow-fall) * .46),0)}
-      78%{opacity:var(--alpha)}
-      100%{transform:translate3d(0,var(--snow-fall),0);opacity:0}
+      12%,81%{opacity:var(--alpha)}
+      38%{transform:translate3d(var(--sway),39vh,0)}
+      74%{transform:translate3d(var(--return),76vh,0)}
+      100%{transform:translate3d(0,calc(100vh + 30px),0);opacity:0}
     }
-    @media(prefers-reduced-motion:no-preference){.igym-snow{display:block}}
-    @media(max-width:760px){
-      .igym-snow--air{--snow-fall:410px;inset-inline:-7px}
-      .igym-snow--led{--snow-fall:105px}
-      .igym-snow i:nth-child(n+11){display:none}
-    }
+    @media(prefers-reduced-motion:no-preference){.igym-snow--page{display:block}}
+    @media(max-width:760px){.igym-snow--page i:nth-child(n+23){display:none}}
   </style>
 </head>
 <body>
+  <div class="igym-snow--page" aria-hidden="true">
+    <i style="--x:1.1%;--size:3px;--duration:16s;--delay:-0.8s;--sway:6px;--return:-3px;--alpha:0.38;--tint:#a087cb;--glow:2px"></i>
+    <i style="--x:3%;--size:5px;--duration:29s;--delay:-12.2s;--sway:-15px;--return:7px;--alpha:0.56;--tint:#82a6c7;--glow:6px"></i>
+    <i style="--x:97%;--size:3px;--duration:18s;--delay:-14.2s;--sway:24px;--return:-11px;--alpha:0.33;--tint:#ce93ae;--glow:2px"></i>
+    <i style="--x:98.8%;--size:4px;--duration:31s;--delay:-7.4s;--sway:-11px;--return:5px;--alpha:0.5;--tint:#c2b4df;--glow:2px"></i>
+    <i style="--x:7%;--size:2px;--duration:20s;--delay:-12.2s;--sway:20px;--return:-9px;--alpha:0.45;--tint:#94b8cf;--glow:2px"></i>
+    <i style="--x:15%;--size:4px;--duration:33s;--delay:-2s;--sway:-7px;--return:3px;--alpha:0.34;--tint:#a087cb;--glow:6px"></i>
+    <i style="--x:27%;--size:6px;--duration:22s;--delay:-9.5s;--sway:16px;--return:-7px;--alpha:0.38;--tint:#82a6c7;--glow:2px"></i>
+    <i style="--x:39%;--size:3px;--duration:35s;--delay:-28s;--sway:-25px;--return:11px;--alpha:0.56;--tint:#ce93ae;--glow:2px"></i>
+    <i style="--x:49%;--size:3px;--duration:24s;--delay:-6s;--sway:12px;--return:-5px;--alpha:0.33;--tint:#c2b4df;--glow:2px"></i>
+    <i style="--x:62%;--size:5px;--duration:37s;--delay:-22.9s;--sway:-21px;--return:9px;--alpha:0.5;--tint:#94b8cf;--glow:6px"></i>
+    <i style="--x:72%;--size:3px;--duration:26s;--delay:-1.8s;--sway:8px;--return:-4px;--alpha:0.45;--tint:#a087cb;--glow:2px"></i>
+    <i style="--x:84%;--size:4px;--duration:39s;--delay:-17.2s;--sway:-17px;--return:8px;--alpha:0.34;--tint:#82a6c7;--glow:2px"></i>
+    <i style="--x:93%;--size:2px;--duration:28s;--delay:-22.7s;--sway:26px;--return:-12px;--alpha:0.38;--tint:#ce93ae;--glow:2px"></i>
+    <i style="--x:96%;--size:4px;--duration:17s;--delay:-4.4s;--sway:-13px;--return:6px;--alpha:0.56;--tint:#c2b4df;--glow:6px"></i>
+    <i style="--x:4.5%;--size:6px;--duration:30s;--delay:-18.9s;--sway:22px;--return:-10px;--alpha:0.33;--tint:#94b8cf;--glow:2px"></i>
+    <i style="--x:95.5%;--size:3px;--duration:19s;--delay:-1.5s;--sway:-9px;--return:4px;--alpha:0.5;--tint:#a087cb;--glow:2px"></i>
+    <i style="--x:5.5%;--size:3px;--duration:32s;--delay:-14.4s;--sway:18px;--return:-8px;--alpha:0.45;--tint:#82a6c7;--glow:2px"></i>
+    <i style="--x:94.5%;--size:5px;--duration:21s;--delay:-17.2s;--sway:-27px;--return:12px;--alpha:0.34;--tint:#ce93ae;--glow:6px"></i>
+    <i style="--x:22%;--size:3px;--duration:34s;--delay:-9.2s;--sway:14px;--return:-6px;--alpha:0.38;--tint:#c2b4df;--glow:2px"></i>
+    <i style="--x:47%;--size:4px;--duration:23s;--delay:-14.7s;--sway:-23px;--return:10px;--alpha:0.56;--tint:#94b8cf;--glow:2px"></i>
+    <i style="--x:57%;--size:2px;--duration:36s;--delay:-3.2s;--sway:10px;--return:-4px;--alpha:0.33;--tint:#a087cb;--glow:2px"></i>
+    <i style="--x:77%;--size:4px;--duration:25s;--delay:-11.5s;--sway:-19px;--return:9px;--alpha:0.5;--tint:#82a6c7;--glow:6px"></i>
+    <i style="--x:8%;--size:6px;--duration:38s;--delay:-31.5s;--sway:6px;--return:-3px;--alpha:0.45;--tint:#ce93ae;--glow:2px"></i>
+    <i style="--x:11%;--size:3px;--duration:27s;--delay:-7.6s;--sway:-15px;--return:7px;--alpha:0.34;--tint:#c2b4df;--glow:2px"></i>
+    <i style="--x:19%;--size:3px;--duration:16s;--delay:-10.4s;--sway:24px;--return:-11px;--alpha:0.38;--tint:#94b8cf;--glow:2px"></i>
+    <i style="--x:30%;--size:5px;--duration:29s;--delay:-2.9s;--sway:-11px;--return:5px;--alpha:0.56;--tint:#a087cb;--glow:6px"></i>
+    <i style="--x:35%;--size:3px;--duration:18s;--delay:-8.5s;--sway:20px;--return:-9px;--alpha:0.33;--tint:#82a6c7;--glow:2px"></i>
+    <i style="--x:44%;--size:4px;--duration:31s;--delay:-26s;--sway:-7px;--return:3px;--alpha:0.5;--tint:#ce93ae;--glow:2px"></i>
+    <i style="--x:52%;--size:2px;--duration:20s;--delay:-5.8s;--sway:16px;--return:-7px;--alpha:0.45;--tint:#c2b4df;--glow:2px"></i>
+    <i style="--x:65%;--size:4px;--duration:33s;--delay:-21.8s;--sway:-25px;--return:11px;--alpha:0.34;--tint:#94b8cf;--glow:6px"></i>
+    <i style="--x:68%;--size:6px;--duration:22s;--delay:-2.4s;--sway:12px;--return:-5px;--alpha:0.38;--tint:#a087cb;--glow:2px"></i>
+    <i style="--x:76%;--size:3px;--duration:35s;--delay:-16.8s;--sway:-21px;--return:9px;--alpha:0.56;--tint:#82a6c7;--glow:2px"></i>
+    <i style="--x:81%;--size:3px;--duration:24s;--delay:-20.4s;--sway:8px;--return:-4px;--alpha:0.33;--tint:#ce93ae;--glow:2px"></i>
+    <i style="--x:87%;--size:5px;--duration:37s;--delay:-11.1s;--sway:-17px;--return:8px;--alpha:0.5;--tint:#c2b4df;--glow:6px"></i>
+    <i style="--x:91%;--size:3px;--duration:26s;--delay:-17.4s;--sway:26px;--return:-12px;--alpha:0.45;--tint:#94b8cf;--glow:2px"></i>
+    <i style="--x:9%;--size:4px;--duration:39s;--delay:-4.7s;--sway:-13px;--return:6px;--alpha:0.34;--tint:#a087cb;--glow:2px"></i>
+    <i style="--x:31%;--size:2px;--duration:28s;--delay:-13.7s;--sway:22px;--return:-10px;--alpha:0.38;--tint:#82a6c7;--glow:2px"></i>
+    <i style="--x:59%;--size:4px;--duration:17s;--delay:-14.6s;--sway:-9px;--return:4px;--alpha:0.56;--tint:#ce93ae;--glow:6px"></i>
+    <i style="--x:2%;--size:6px;--duration:30s;--delay:-9.3s;--sway:18px;--return:-8px;--alpha:0.33;--tint:#c2b4df;--glow:2px"></i>
+    <i style="--x:99%;--size:3px;--duration:19s;--delay:-12.9s;--sway:-27px;--return:12px;--alpha:0.5;--tint:#94b8cf;--glow:2px"></i>
+  </div>
   <a class="skip-link" href="#explore" data-i18n="skip">Skip to charts</a>
   <header class="topbar wrap">
     <div class="brand-group"><a class="brand" href="./" aria-label="i-GYM home" data-i18n-aria="home"><img src="icon.svg" alt="" width="38" height="38">i-GYM</a><a class="brand-subtitle" href="https://github.com/yao02201/NCU-GYM-Real-Time-Monitor">NCU GYM Real Time Monitor</a></div>
@@ -58,47 +91,11 @@
 
   <main class="wrap">
     <section class="hero" aria-labelledby="page-title">
-      <div class="igym-snow igym-snow--air" aria-hidden="true">
-        <i style="--x:2%;--size:2px;--duration:15s;--delay:-1.2s;--sway:-7px;--alpha:0.38"></i>
-        <i style="--x:12%;--size:3px;--duration:22s;--delay:-9s;--sway:12px;--alpha:0.59"></i>
-        <i style="--x:21%;--size:2px;--duration:16s;--delay:-11.8s;--sway:-17px;--alpha:0.42"></i>
-        <i style="--x:29%;--size:4px;--duration:23s;--delay:-4.1s;--sway:22px;--alpha:0.48"></i>
-        <i style="--x:38%;--size:2px;--duration:17s;--delay:-8.6s;--sway:-10px;--alpha:0.33"></i>
-        <i style="--x:45%;--size:3px;--duration:24s;--delay:-20s;--sway:15px;--alpha:0.38"></i>
-        <i style="--x:55%;--size:3px;--duration:18s;--delay:-4.9s;--sway:-20px;--alpha:0.59"></i>
-        <i style="--x:66%;--size:2px;--duration:25s;--delay:-15s;--sway:8px;--alpha:0.42"></i>
-        <i style="--x:75%;--size:2px;--duration:19s;--delay:-17.7s;--sway:-13px;--alpha:0.48"></i>
-        <i style="--x:85%;--size:3px;--duration:26s;--delay:-9.7s;--sway:18px;--alpha:0.33"></i>
-        <i style="--x:93%;--size:2px;--duration:20s;--delay:-14s;--sway:-23px;--alpha:0.38"></i>
-        <i style="--x:97%;--size:4px;--duration:27s;--delay:-3.8s;--sway:11px;--alpha:0.59"></i>
-        <i style="--x:49%;--size:2px;--duration:21s;--delay:-9.8s;--sway:-16px;--alpha:0.42"></i>
-        <i style="--x:58%;--size:3px;--duration:15s;--delay:-11.9s;--sway:21px;--alpha:0.48"></i>
-        <i style="--x:8%;--size:3px;--duration:22s;--delay:-5.3s;--sway:-9px;--alpha:0.33"></i>
-        <i style="--x:90%;--size:2px;--duration:16s;--delay:-9.1s;--sway:14px;--alpha:0.38"></i>
-        <i style="--x:33%;--size:2px;--duration:23s;--delay:-20.6s;--sway:-19px;--alpha:0.59"></i>
-        <i style="--x:71%;--size:3px;--duration:17s;--delay:-5.7s;--sway:7px;--alpha:0.42"></i>
-      </div>
       <div class="hero-copy">
         <h1 id="page-title">i-GYM</h1>
         <div id="hero-led" class="hero-led" hidden>
           <div class="led-screen">
             <canvas width="424" height="144" aria-hidden="true"></canvas>
-            <div class="igym-snow igym-snow--led" aria-hidden="true">
-              <i style="--x:4%;--size:2px;--duration:11s;--delay:-0.9s;--sway:-7px;--alpha:0.39"></i>
-              <i style="--x:11%;--size:3px;--duration:18s;--delay:-7.3s;--sway:12px;--alpha:0.55"></i>
-              <i style="--x:22%;--size:2px;--duration:12s;--delay:-8.8s;--sway:-17px;--alpha:0.32"></i>
-              <i style="--x:31%;--size:4px;--duration:19s;--delay:-3.4s;--sway:22px;--alpha:0.48"></i>
-              <i style="--x:43%;--size:2px;--duration:13s;--delay:-6.6s;--sway:-10px;--alpha:0.41"></i>
-              <i style="--x:51%;--size:3px;--duration:20s;--delay:-16.6s;--sway:15px;--alpha:0.39"></i>
-              <i style="--x:62%;--size:3px;--duration:14s;--delay:-3.8s;--sway:-20px;--alpha:0.55"></i>
-              <i style="--x:73%;--size:2px;--duration:21s;--delay:-12.6s;--sway:8px;--alpha:0.32"></i>
-              <i style="--x:84%;--size:2px;--duration:15s;--delay:-13.9s;--sway:-13px;--alpha:0.48"></i>
-              <i style="--x:94%;--size:3px;--duration:22s;--delay:-8.2s;--sway:18px;--alpha:0.41"></i>
-              <i style="--x:16%;--size:2px;--duration:16s;--delay:-11.2s;--sway:-23px;--alpha:0.39"></i>
-              <i style="--x:38%;--size:4px;--duration:23s;--delay:-3.3s;--sway:11px;--alpha:0.55"></i>
-              <i style="--x:67%;--size:2px;--duration:17s;--delay:-8s;--sway:-16px;--alpha:0.32"></i>
-              <i style="--x:89%;--size:3px;--duration:11s;--delay:-8.8s;--sway:21px;--alpha:0.48"></i>
-            </div>
             <span class="led-energy-sr" role="progressbar" aria-label="Energy" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0"></span>
             <button type="button" class="led-lifter" aria-label="Do one exercise rep"></button>
           </div>
