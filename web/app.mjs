@@ -483,9 +483,17 @@ async function refreshArchive() {
   } catch { /* Keep the loaded history available during a network interruption. */ }
   finally {archiveBusy=false;}
 }
-let forecast, weatherLoading=true, weatherBusy=false;
+let forecast, weatherLoading=true, weatherBusy=false, snowExpiry;
 const weatherTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function syncBackgroundSnow(now=Date.now()){
+  clearTimeout(snowExpiry);
+  const current=forecastPeriods(forecast,now).find(({start,end})=>Date.parse(start)<=now&&now<Date.parse(end));
+  const snow=Number.isFinite(current?.temp)&&current.temp<20;
+  document.body.toggleAttribute('data-cold-enough-to-snow',snow);
+  if(snow)snowExpiry=setTimeout(syncBackgroundSnow,Date.parse(current.end)-now);
+}
 function renderWeather(){
+  syncBackgroundSnow();
   const district=forecast?.location==='中壢區';
   const source=$('live-weather-source');
   source.href=district?`https://www.cwa.gov.tw/V8/${language==='zh'?'C':'E'}/W/Town/Town.html?TID=68000020`:'https://www.cwa.gov.tw/V8/C/L/AgriM/AgriM.html?PID=M081';
