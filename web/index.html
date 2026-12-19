@@ -20,7 +20,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
   <link rel="stylesheet" href="styles.css?v=20261212-more-notice">
-  <script type="module" src="app.mjs?v=20261212-more-notice"></script>
+  <script type="module" src="app.mjs?v=20261219-snow-temperature"></script>
   <script type="module" src="hero-led.mjs?v=20261211-shoulders"></script>
   <style id="igym-winter-snow">
     /* Snow belongs to the page backdrop, beneath the existing UI. */
@@ -36,7 +36,7 @@
       74%{transform:translate3d(var(--return),76vh,0)}
       100%{transform:translate3d(0,calc(100vh + 30px),0);opacity:0}
     }
-    @media(prefers-reduced-motion:no-preference){.igym-snow--page{display:block}}
+    @media(prefers-reduced-motion:no-preference){body[data-cold-enough-to-snow] .igym-snow--page{display:block}}
     @media(max-width:760px){.igym-snow--page i:nth-child(n+23){display:none}}
   </style>
 </head>
