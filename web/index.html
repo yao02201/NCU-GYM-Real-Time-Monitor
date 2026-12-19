@@ -49,21 +49,6 @@
     @media(prefers-reduced-motion:no-preference){body[data-rainy-forecast] .igym-rain--page{display:block}}
     @media(max-width:760px){.igym-rain--page i:nth-child(n+31){display:none}}
   </style>
-  <style id="igym-husky-style">
-    .igym-husky-track{--husky-size:52px;--husky-trip:calc(100vw - var(--husky-size) - 28px);position:fixed;inset:auto 14px max(8px,env(safe-area-inset-bottom));height:37px;z-index:2;pointer-events:none;overflow:hidden}
-    .igym-husky{display:block;width:var(--husky-size);height:100%;overflow:visible;opacity:.9;animation:husky-patrol 28s linear infinite}
-    .igym-husky-dog{transform-box:view-box;transform-origin:center;animation:husky-turn 28s steps(1,end) infinite}
-    .igym-husky-tail{transform-origin:8px 12px;animation:husky-wag 1s ease-in-out infinite alternate}
-    .igym-husky-legs{animation:husky-walk 28s steps(1,end) infinite}
-    .igym-husky-legs--b{opacity:0;animation-name:husky-walk-b}
-    @keyframes husky-patrol{0%,6%,96%,100%{transform:translateX(0)}43%,54%{transform:translateX(var(--husky-trip))}}
-    @keyframes husky-turn{0%,98%,100%{transform:scaleX(1)}49%{transform:scaleX(-1)}}
-    @keyframes husky-wag{from{transform:rotate(-9deg)}to{transform:rotate(8deg)}}
-    @keyframes husky-walk{0%,6%,7.6%,9.2%,10.8%,12.4%,14%,15.6%,17.2%,18.8%,20.4%,22%,23.6%,25.2%,26.8%,28.4%,30%,31.6%,33.2%,34.8%,36.4%,38%,39.6%,41.2%,43%,54%,55.6%,57.2%,58.8%,60.4%,62%,63.6%,65.2%,66.8%,68.4%,70%,71.6%,73.2%,74.8%,76.4%,78%,79.6%,81.2%,82.8%,84.4%,86%,87.6%,89.2%,90.8%,92.4%,94%,96%,100%{opacity:1}6.8%,8.4%,10%,11.6%,13.2%,14.8%,16.4%,18%,19.6%,21.2%,22.8%,24.4%,26%,27.6%,29.2%,30.8%,32.4%,34%,35.6%,37.2%,38.8%,40.4%,42%,54.8%,56.4%,58%,59.6%,61.2%,62.8%,64.4%,66%,67.6%,69.2%,70.8%,72.4%,74%,75.6%,77.2%,78.8%,80.4%,82%,83.6%,85.2%,86.8%,88.4%,90%,91.6%,93.2%,94.8%{opacity:0}}
-    @keyframes husky-walk-b{0%,6%,7.6%,9.2%,10.8%,12.4%,14%,15.6%,17.2%,18.8%,20.4%,22%,23.6%,25.2%,26.8%,28.4%,30%,31.6%,33.2%,34.8%,36.4%,38%,39.6%,41.2%,43%,54%,55.6%,57.2%,58.8%,60.4%,62%,63.6%,65.2%,66.8%,68.4%,70%,71.6%,73.2%,74.8%,76.4%,78%,79.6%,81.2%,82.8%,84.4%,86%,87.6%,89.2%,90.8%,92.4%,94%,96%,100%{opacity:0}6.8%,8.4%,10%,11.6%,13.2%,14.8%,16.4%,18%,19.6%,21.2%,22.8%,24.4%,26%,27.6%,29.2%,30.8%,32.4%,34%,35.6%,37.2%,38.8%,40.4%,42%,54.8%,56.4%,58%,59.6%,61.2%,62.8%,64.4%,66%,67.6%,69.2%,70.8%,72.4%,74%,75.6%,77.2%,78.8%,80.4%,82%,83.6%,85.2%,86.8%,88.4%,90%,91.6%,93.2%,94.8%{opacity:1}}
-    @media(max-width:600px){.igym-husky-track{--husky-size:44px;height:31px}}
-    @media(prefers-reduced-motion:reduce),(max-width:280px){.igym-husky-track{display:none}}
-  </style>
 </head>
 <body>
   <div class="igym-rain--page" aria-hidden="true">
@@ -260,26 +245,5 @@
   <div id="mobile-heat-popover" class="mobile-heat-popover" aria-hidden="true" hidden></div>
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
   <noscript><p class="notice" data-i18n="noscript">Enable JavaScript to explore the charts. CSV records are also available on GitHub.</p></noscript>
-  <div class="igym-husky-track" aria-hidden="true">
-    <svg class="igym-husky" width="52" height="37" viewBox="0 0 35 25" focusable="false" shape-rendering="crispEdges">
-      <ellipse cx="17" cy="23" rx="12" ry="1.35" fill="#596985" opacity=".22" shape-rendering="auto"/>
-      <g class="igym-husky-dog">
-        <g class="igym-husky-tail">
-          <path fill="#43516b" d="M11 15H6v-2H3V8h2V5h5v2H7v3h2v2h3z"/>
-          <path fill="#f4f8fc" d="M5 7h4V6H6v2H5z"/>
-        </g>
-        <path fill="#52627d" d="M8 12h4v-2h11v2h4v5h-2v3H11v-1H8z"/>
-        <path fill="#f0f5fa" d="M11 16h12v-2h3v4h-2v2H11z"/>
-        <g class="igym-husky-legs" fill="#f3f7fc"><path d="M10 18h3v4H9v-2h1zm11 0h3v4h-4v-2h1z"/><path fill="#73809a" d="M14 18h2v3h-2zm10 0h2v3h-2z"/></g>
-        <g class="igym-husky-legs igym-husky-legs--b" fill="#f3f7fc"><path d="M11 18h3v3h2v1h-4v-2h-1zm10 0h3v2h2v2h-4v-2h-1z"/><path fill="#73809a" d="M9 19h2v2H8v-1h1zm10 0h2v2h-3v-1h1z"/></g>
-        <path fill="#43516b" d="M20 12V6h1V3h2v1h1v3h3V4h2v1h1v5h2v3h2v3h-2v2H22v-2h-2z"/>
-        <path fill="#c5a5ae" d="M22 5h1v3h-1zm6 1h1v2h-1z"/>
-        <path fill="#f7f9fd" d="M21 11h2V9h2v1h1v2h2v-1h2v2h2v3h-2v1h-8v-2h-1z"/>
-        <path fill="#69b8ed" d="M24 11h2v2h-2z"/>
-        <path fill="#223047" d="M25 11h1v1h-1zm7 2h2v2h-2zm-4 3h3v1h-3z"/>
-        <path fill="#8a78b9" d="M20 16h3v2h-3z"/><path fill="#f6cf76" d="M22 18h1v2h-1z"/>
-      </g>
-    </svg>
-  </div>
 </body>
 </html>
