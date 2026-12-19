@@ -20,7 +20,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
   <link rel="stylesheet" href="styles.css?v=20261212-more-notice">
-  <script type="module" src="app.mjs?v=20261219-snow-temperature"></script>
+  <script type="module" src="app.mjs?v=20261219-weather-rain"></script>
   <script type="module" src="hero-led.mjs?v=20261211-shoulders"></script>
   <style id="igym-winter-snow">
     /* Snow belongs to the page backdrop, beneath the existing UI. */
@@ -38,9 +38,67 @@
     }
     @media(prefers-reduced-motion:no-preference){body[data-cold-enough-to-snow] .igym-snow--page{display:block}}
     @media(max-width:760px){.igym-snow--page i:nth-child(n+23){display:none}}
+    .igym-rain--page{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
+    .igym-rain--page i{position:absolute;top:-42px;left:var(--x);width:var(--width);height:var(--length);
+      background:linear-gradient(transparent,var(--rain-tint));border-radius:2px;opacity:var(--alpha);
+      animation:igym-page-rainfall var(--duration) linear var(--delay) infinite}
+    @keyframes igym-page-rainfall{
+      from{transform:translate3d(0,0,0) rotate(12deg)}
+      to{transform:translate3d(-20vh,calc(100vh + 84px),0) rotate(12deg)}
+    }
+    @media(prefers-reduced-motion:no-preference){body[data-rainy-forecast] .igym-rain--page{display:block}}
+    @media(max-width:760px){.igym-rain--page i:nth-child(n+31){display:none}}
   </style>
 </head>
 <body>
+  <div class="igym-rain--page" aria-hidden="true">
+    <i style="--x:2.0%;--width:2px;--length:15px;--duration:0.74s;--delay:-0.00s;--alpha:0.35;--rain-tint:#6e94b8"></i>
+    <i style="--x:45.7%;--width:1px;--length:32px;--duration:0.93s;--delay:-0.37s;--alpha:0.46;--rain-tint:#8295bc"></i>
+    <i style="--x:89.3%;--width:1px;--length:25px;--duration:1.12s;--delay:-0.74s;--alpha:0.57;--rain-tint:#7186b0"></i>
+    <i style="--x:11.0%;--width:1px;--length:18px;--duration:0.78s;--delay:-1.11s;--alpha:0.68;--rain-tint:#6e94b8"></i>
+    <i style="--x:54.7%;--width:2px;--length:35px;--duration:0.97s;--delay:-0.29s;--alpha:0.44;--rain-tint:#8295bc"></i>
+    <i style="--x:98.4%;--width:1px;--length:28px;--duration:1.16s;--delay:-0.66s;--alpha:0.55;--rain-tint:#7186b0"></i>
+    <i style="--x:20.0%;--width:1px;--length:21px;--duration:0.82s;--delay:-1.03s;--alpha:0.66;--rain-tint:#6e94b8"></i>
+    <i style="--x:63.7%;--width:1px;--length:38px;--duration:1.01s;--delay:-0.21s;--alpha:0.42;--rain-tint:#8295bc"></i>
+    <i style="--x:107.4%;--width:2px;--length:31px;--duration:1.20s;--delay:-0.58s;--alpha:0.53;--rain-tint:#7186b0"></i>
+    <i style="--x:29.0%;--width:1px;--length:24px;--duration:0.86s;--delay:-0.95s;--alpha:0.64;--rain-tint:#6e94b8"></i>
+    <i style="--x:72.7%;--width:1px;--length:17px;--duration:1.05s;--delay:-0.13s;--alpha:0.40;--rain-tint:#8295bc"></i>
+    <i style="--x:116.4%;--width:1px;--length:34px;--duration:1.24s;--delay:-0.50s;--alpha:0.51;--rain-tint:#7186b0"></i>
+    <i style="--x:38.0%;--width:2px;--length:27px;--duration:0.90s;--delay:-0.87s;--alpha:0.62;--rain-tint:#6e94b8"></i>
+    <i style="--x:81.7%;--width:1px;--length:20px;--duration:1.09s;--delay:-0.05s;--alpha:0.38;--rain-tint:#8295bc"></i>
+    <i style="--x:3.4%;--width:1px;--length:37px;--duration:0.75s;--delay:-0.42s;--alpha:0.49;--rain-tint:#7186b0"></i>
+    <i style="--x:47.1%;--width:1px;--length:30px;--duration:0.94s;--delay:-0.79s;--alpha:0.60;--rain-tint:#6e94b8"></i>
+    <i style="--x:90.7%;--width:2px;--length:23px;--duration:1.13s;--delay:-1.16s;--alpha:0.36;--rain-tint:#8295bc"></i>
+    <i style="--x:12.4%;--width:1px;--length:16px;--duration:0.79s;--delay:-0.34s;--alpha:0.47;--rain-tint:#7186b0"></i>
+    <i style="--x:56.1%;--width:1px;--length:33px;--duration:0.98s;--delay:-0.71s;--alpha:0.58;--rain-tint:#6e94b8"></i>
+    <i style="--x:99.7%;--width:1px;--length:26px;--duration:1.17s;--delay:-1.08s;--alpha:0.69;--rain-tint:#8295bc"></i>
+    <i style="--x:21.4%;--width:2px;--length:19px;--duration:0.83s;--delay:-0.26s;--alpha:0.45;--rain-tint:#7186b0"></i>
+    <i style="--x:65.1%;--width:1px;--length:36px;--duration:1.02s;--delay:-0.63s;--alpha:0.56;--rain-tint:#6e94b8"></i>
+    <i style="--x:108.7%;--width:1px;--length:29px;--duration:1.21s;--delay:-1.00s;--alpha:0.67;--rain-tint:#8295bc"></i>
+    <i style="--x:30.4%;--width:1px;--length:22px;--duration:0.87s;--delay:-0.18s;--alpha:0.43;--rain-tint:#7186b0"></i>
+    <i style="--x:74.1%;--width:2px;--length:15px;--duration:1.06s;--delay:-0.55s;--alpha:0.54;--rain-tint:#6e94b8"></i>
+    <i style="--x:117.8%;--width:1px;--length:32px;--duration:1.25s;--delay:-0.92s;--alpha:0.65;--rain-tint:#8295bc"></i>
+    <i style="--x:39.4%;--width:1px;--length:25px;--duration:0.91s;--delay:-0.10s;--alpha:0.41;--rain-tint:#7186b0"></i>
+    <i style="--x:83.1%;--width:1px;--length:18px;--duration:1.10s;--delay:-0.47s;--alpha:0.52;--rain-tint:#6e94b8"></i>
+    <i style="--x:4.8%;--width:2px;--length:35px;--duration:0.76s;--delay:-0.84s;--alpha:0.63;--rain-tint:#8295bc"></i>
+    <i style="--x:48.4%;--width:1px;--length:28px;--duration:0.95s;--delay:-0.02s;--alpha:0.39;--rain-tint:#7186b0"></i>
+    <i style="--x:92.1%;--width:1px;--length:21px;--duration:1.14s;--delay:-0.39s;--alpha:0.50;--rain-tint:#6e94b8"></i>
+    <i style="--x:13.8%;--width:1px;--length:38px;--duration:0.80s;--delay:-0.76s;--alpha:0.61;--rain-tint:#8295bc"></i>
+    <i style="--x:57.4%;--width:2px;--length:31px;--duration:0.99s;--delay:-1.13s;--alpha:0.37;--rain-tint:#7186b0"></i>
+    <i style="--x:101.1%;--width:1px;--length:24px;--duration:1.18s;--delay:-0.31s;--alpha:0.48;--rain-tint:#6e94b8"></i>
+    <i style="--x:22.8%;--width:1px;--length:17px;--duration:0.84s;--delay:-0.68s;--alpha:0.59;--rain-tint:#8295bc"></i>
+    <i style="--x:66.5%;--width:1px;--length:34px;--duration:1.03s;--delay:-1.05s;--alpha:0.35;--rain-tint:#7186b0"></i>
+    <i style="--x:110.1%;--width:2px;--length:27px;--duration:1.22s;--delay:-0.23s;--alpha:0.46;--rain-tint:#6e94b8"></i>
+    <i style="--x:31.8%;--width:1px;--length:20px;--duration:0.88s;--delay:-0.60s;--alpha:0.57;--rain-tint:#8295bc"></i>
+    <i style="--x:75.5%;--width:1px;--length:37px;--duration:1.07s;--delay:-0.97s;--alpha:0.68;--rain-tint:#7186b0"></i>
+    <i style="--x:119.1%;--width:1px;--length:30px;--duration:1.26s;--delay:-0.15s;--alpha:0.44;--rain-tint:#6e94b8"></i>
+    <i style="--x:40.8%;--width:2px;--length:23px;--duration:0.92s;--delay:-0.52s;--alpha:0.55;--rain-tint:#8295bc"></i>
+    <i style="--x:84.5%;--width:1px;--length:16px;--duration:1.11s;--delay:-0.89s;--alpha:0.66;--rain-tint:#7186b0"></i>
+    <i style="--x:6.1%;--width:1px;--length:33px;--duration:0.77s;--delay:-0.07s;--alpha:0.42;--rain-tint:#6e94b8"></i>
+    <i style="--x:49.8%;--width:1px;--length:26px;--duration:0.96s;--delay:-0.44s;--alpha:0.53;--rain-tint:#8295bc"></i>
+    <i style="--x:93.5%;--width:2px;--length:19px;--duration:1.15s;--delay:-0.81s;--alpha:0.64;--rain-tint:#7186b0"></i>
+    <i style="--x:15.2%;--width:1px;--length:36px;--duration:0.81s;--delay:-1.18s;--alpha:0.40;--rain-tint:#6e94b8"></i>
+  </div>
   <div class="igym-snow--page" aria-hidden="true">
     <i style="--x:1.1%;--size:3px;--duration:16s;--delay:-0.8s;--sway:6px;--return:-3px;--alpha:0.38;--tint:#a087cb;--glow:2px"></i>
     <i style="--x:3%;--size:5px;--duration:29s;--delay:-12.2s;--sway:-15px;--return:7px;--alpha:0.56;--tint:#82a6c7;--glow:6px"></i>
