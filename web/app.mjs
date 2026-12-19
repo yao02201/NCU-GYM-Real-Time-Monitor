@@ -485,25 +485,26 @@ async function refreshArchive() {
 }
 let forecast, weatherLoading=true, weatherBusy=false, weatherEffectBoundary;
 const weatherTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-function syncBackgroundWeather(now=Date.now()){
+function syncBackgroundWeather(periods,now){
   clearTimeout(weatherEffectBoundary);
-  const periods=forecastPeriods(forecast,now);
   const current=periods.find(({start,end})=>Date.parse(start)<=now&&now<Date.parse(end));
-  const rain=Number.isFinite(current?.rain)&&current.rain>20;
+  const displayed=periods[0];
+  const rain=Number.isFinite(displayed?.rain)&&displayed.rain>20;
   const snow=!rain&&Number.isFinite(current?.temp)&&current.temp<20;
   document.body.toggleAttribute('data-rainy-forecast',rain);
   document.body.toggleAttribute('data-cold-enough-to-snow',snow);
   const next=periods.flatMap(({start,end})=>[Date.parse(start),Date.parse(end)])
     .filter(time=>time>now).sort((a,b)=>a-b)[0];
-  if(next)weatherEffectBoundary=setTimeout(syncBackgroundWeather,next-now);
+  if(next)weatherEffectBoundary=setTimeout(renderWeather,next-now);
 }
 function renderWeather(){
-  syncBackgroundWeather();
+  const now=Date.now(), periods=forecastPeriods(forecast,now);
+  syncBackgroundWeather(periods,now);
   const district=forecast?.location==='中壢區';
   const source=$('live-weather-source');
   source.href=district?`https://www.cwa.gov.tw/V8/${language==='zh'?'C':'E'}/W/Town/Town.html?TID=68000020`:'https://www.cwa.gov.tw/V8/C/L/AgriM/AgriM.html?PID=M081';
   source.textContent=t(district?'weatherDistrictSource':'weatherSource');
-  const period=forecastPeriods(forecast)[0], list=$('live-weather-periods'), note=$('live-weather-note');
+  const period=periods[0], list=$('live-weather-periods'), note=$('live-weather-note');
   list.replaceChildren();
   if(period){
     const {start,end,temp,minTemp,maxTemp,rain,weather,code}=period;
