@@ -483,17 +483,22 @@ async function refreshArchive() {
   } catch { /* Keep the loaded history available during a network interruption. */ }
   finally {archiveBusy=false;}
 }
-let forecast, weatherLoading=true, weatherBusy=false, snowExpiry;
+let forecast, weatherLoading=true, weatherBusy=false, weatherEffectBoundary;
 const weatherTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-function syncBackgroundSnow(now=Date.now()){
-  clearTimeout(snowExpiry);
-  const current=forecastPeriods(forecast,now).find(({start,end})=>Date.parse(start)<=now&&now<Date.parse(end));
-  const snow=Number.isFinite(current?.temp)&&current.temp<20;
+function syncBackgroundWeather(now=Date.now()){
+  clearTimeout(weatherEffectBoundary);
+  const periods=forecastPeriods(forecast,now);
+  const current=periods.find(({start,end})=>Date.parse(start)<=now&&now<Date.parse(end));
+  const rain=Number.isFinite(current?.rain)&&current.rain>20;
+  const snow=!rain&&Number.isFinite(current?.temp)&&current.temp<20;
+  document.body.toggleAttribute('data-rainy-forecast',rain);
   document.body.toggleAttribute('data-cold-enough-to-snow',snow);
-  if(snow)snowExpiry=setTimeout(syncBackgroundSnow,Date.parse(current.end)-now);
+  const next=periods.flatMap(({start,end})=>[Date.parse(start),Date.parse(end)])
+    .filter(time=>time>now).sort((a,b)=>a-b)[0];
+  if(next)weatherEffectBoundary=setTimeout(syncBackgroundWeather,next-now);
 }
 function renderWeather(){
-  syncBackgroundSnow();
+  syncBackgroundWeather();
   const district=forecast?.location==='中壢區';
   const source=$('live-weather-source');
   source.href=district?`https://www.cwa.gov.tw/V8/${language==='zh'?'C':'E'}/W/Town/Town.html?TID=68000020`:'https://www.cwa.gov.tw/V8/C/L/AgriM/AgriM.html?PID=M081';
