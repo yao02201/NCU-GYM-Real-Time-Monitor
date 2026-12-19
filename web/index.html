@@ -25,6 +25,21 @@
   <style id="igym-winter-snow">
     /* Snow belongs to the page backdrop, beneath the existing UI. */
     body{isolation:isolate}
+    /* Warm edge lighting sits behind the independent, animated weather layers. */
+    .igym-warm-aura{
+      position:fixed;inset:0;z-index:-2;pointer-events:none;
+      background:
+        radial-gradient(ellipse 39% 35% at 0% 12%,#ff584b42 0%,#ff6a5230 32%,#ff74581b 54%,#ff745800 100%),
+        radial-gradient(ellipse 43% 49% at 100% 62%,#ff8e3d4f 0%,#ffa3472d 35%,#ffb25112 65%,#ffb25100 100%),
+        radial-gradient(ellipse 37% 31% at 0% 103%,#ef526f2c 0%,#f96f7016 55%,#f96f7000 100%);
+    }
+    @media(max-width:760px){
+      .igym-warm-aura{background:
+        radial-gradient(ellipse 72% 29% at -14% 9%,#ff584b3c 0%,#ff785425 42%,#ff785400 100%),
+        radial-gradient(ellipse 74% 38% at 113% 59%,#ff973d46 0%,#ffa75522 47%,#ffa75500 100%),
+        radial-gradient(ellipse 66% 27% at -10% 100%,#ef526f23 0%,#f96f7000 100%)}
+    }
+    @media(forced-colors:active){.igym-warm-aura{display:none}}
     .igym-snow--page{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
     .igym-snow--page i{position:absolute;top:-14px;left:var(--x);width:var(--size);height:var(--size);
       border-radius:50%;background:var(--tint);box-shadow:0 0 var(--glow) var(--tint);
@@ -51,6 +66,7 @@
   </style>
 </head>
 <body>
+  <div class="igym-warm-aura" aria-hidden="true"></div>
   <div class="igym-rain--page" aria-hidden="true">
     <i style="--x:2.0%;--width:2px;--length:15px;--duration:0.74s;--delay:-0.00s;--alpha:0.35;--rain-tint:#6e94b8"></i>
     <i style="--x:45.7%;--width:1px;--length:32px;--duration:0.93s;--delay:-0.37s;--alpha:0.46;--rain-tint:#8295bc"></i>
