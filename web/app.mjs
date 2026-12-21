@@ -489,7 +489,7 @@ function syncBackgroundWeather(periods,now){
   clearTimeout(weatherEffectBoundary);
   const current=periods.find(({start,end})=>Date.parse(start)<=now&&now<Date.parse(end));
   const displayed=periods[0];
-  const rain=Number.isFinite(displayed?.rain)&&displayed.rain>20;
+  const rain=Number.isFinite(displayed?.rain)&&displayed.rain>30;
   const snow=!rain&&Number.isFinite(current?.temp)&&current.temp<20;
   document.body.toggleAttribute('data-rainy-forecast',rain);
   document.body.toggleAttribute('data-cold-enough-to-snow',snow);
