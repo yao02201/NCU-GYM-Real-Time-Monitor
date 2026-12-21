@@ -13,13 +13,15 @@
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="merch.css?v=20261221-price199">
   <style>
+    .campaign-purchase { margin-top: 26px; }
+    .campaign-purchase > h2 { font-size: clamp(1.45rem, 3vw, 1.95rem); }
+    .campaign-purchase > .campaign-offer { margin-top: 14px; padding-top: 0; border-top: 0; }
     .campaign-purchase > .cta { margin-top: 26px; }
     @media (max-width: 700px) {
       .campaign-copy { display: contents; }
       .campaign-introduction { grid-row: 1; min-width: 0; }
       .campaign-photo { grid-row: 2; }
-      .campaign-purchase { grid-row: 3; min-width: 0; }
-      .campaign-purchase > .campaign-offer { margin-top: 0; padding-top: 0; border-top: 0; }
+      .campaign-purchase { grid-row: 3; min-width: 0; margin-top: 0; }
     }
   </style>
   <script type="module" src="merch.mjs?v=20261221-price199"></script>
@@ -33,7 +35,7 @@
 
   <main id="campaign" class="shell">
     <section class="campaign-hero" aria-labelledby="campaign-title">
-      <figure class="campaign-photo" aria-describedby="preview-note">
+      <figure class="campaign-photo">
         <div class="photo-mat"><div class="photo-label"><span>i-GYM / THE CALENDAR</span><span>01—12</span></div><img src="assets/calendar-preview.jpg" alt="三位跑者在戶外開心地拿著完賽獎牌" data-i18n-alt="merchPhotoAlt" width="1108" height="1477" fetchpriority="high" decoding="async"></div>
       </figure>
       <div class="campaign-copy">
@@ -41,26 +43,15 @@
           <p class="campaign-status"><span aria-hidden="true"></span><span data-i18n="merchStatus">募資・預購洽詢開放中</span></p>
           <p class="eyebrow" data-i18n="merchEyebrow">i-GYM 猛男年曆</p>
           <h1 id="campaign-title" data-i18n="merchHeadline">要猛，一整年。</h1>
-          <p class="campaign-lead" data-i18n="merchLead">這張先暖身，其他月份還會更性感。</p>
           <p class="campaign-intro" data-i18n="merchIntro">我們正在製作一份有點不一樣的年曆。12 個月份，12 張照片，把運動的熱血翻進每一天。</p>
         </div>
         <div class="campaign-purchase">
+          <h2 data-i18n="merchSupportTitle">把猛，帶回家。</h2>
           <div class="campaign-offer" aria-label="預購優惠" data-i18n-aria="merchOffer"><div><p class="regular-price"><span data-i18n="merchRegularPrice">定價</span> <s>NT$299</s></p><p class="offer-price"><span data-i18n="merchPreorderPrice">預購價</span><strong>NT$199</strong></p></div></div>
           <a class="cta" data-email-link href="mailto:tim0922319290@gmail.com?subject=i-GYM%20%E7%8C%9B%E7%94%B7%E5%B9%B4%E6%9B%86%EF%BD%9C%E9%A0%90%E8%B3%BC%E8%88%87%E5%8B%9F%E8%B3%87%E6%B4%BD%E8%A9%A2" data-i18n="merchPreorder">我要預購・支持企劃</a>
           <p class="email-hint"><span data-i18n="merchEmailHint">透過 Email 洽詢預購與募資。</span><a href="mailto:tim0922319290@gmail.com">tim0922319290@gmail.com</a></p>
-          <p id="preview-note" class="campaign-preview-note" data-i18n="merchCaption">12 個月份中的一張，搶先看。</p>
         </div>
       </div>
-    </section>
-
-    <section class="campaign-story" aria-labelledby="story-title">
-      <h2 id="story-title" data-i18n="merchStoryTitle">這張，只是暖身。</h2>
-      <div><p data-i18n="merchStoryBody">這張照片，會是 1–12 月中的其中一張。其他張還會更性感！我們正在製作猛男年曆，也開放預購與募資洽詢。想把這份猛帶回家，或一起支持企劃完成，歡迎來信。要猛 !!!</p><div class="month-strip" aria-hidden="true"><span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span>07</span><span>08</span><span>09</span><span>10</span><span>11</span><span>12</span></div><p class="strip-caption" data-i18n="merchRailLabel">12 個月份，更多照片準備登場。</p></div>
-    </section>
-
-    <section class="support-card" aria-labelledby="support-title">
-      <div><p class="eyebrow" data-i18n="merchEmailLabel">預購・募資・企劃洽詢</p><h2 id="support-title" data-i18n="merchSupportTitle">把猛，帶回家。</h2><p data-i18n="merchSupportBody">想購買猛男年曆，或支持這次製作？預購、規格與出貨資訊，歡迎直接來信洽詢。</p></div>
-      <div class="support-contact"><a class="cta" data-email-link href="mailto:tim0922319290@gmail.com?subject=i-GYM%20%E7%8C%9B%E7%94%B7%E5%B9%B4%E6%9B%86%EF%BD%9C%E9%A0%90%E8%B3%BC%E8%88%87%E5%8B%9F%E8%B3%87%E6%B4%BD%E8%A9%A2" data-i18n="merchEmailCta">寫信給我們</a><a class="email-address" href="mailto:tim0922319290@gmail.com">tim0922319290@gmail.com</a></div>
     </section>
 
     <p class="battle-cry" data-i18n="merchBattleCry">要猛 !!!</p>
