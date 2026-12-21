@@ -487,10 +487,9 @@ let forecast, weatherLoading=true, weatherBusy=false, weatherEffectBoundary;
 const weatherTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function syncBackgroundWeather(periods,now){
   clearTimeout(weatherEffectBoundary);
-  const current=periods.find(({start,end})=>Date.parse(start)<=now&&now<Date.parse(end));
   const displayed=periods[0];
   const rain=Number.isFinite(displayed?.rain)&&displayed.rain>30;
-  const snow=!rain&&Number.isFinite(current?.temp)&&current.temp<20;
+  const snow=!rain&&Number.isFinite(displayed?.temp)&&displayed.temp<20;
   document.body.toggleAttribute('data-rainy-forecast',rain);
   document.body.toggleAttribute('data-cold-enough-to-snow',snow);
   const next=periods.flatMap(({start,end})=>[Date.parse(start),Date.parse(end)])
