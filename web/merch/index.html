@@ -12,6 +12,16 @@
   <title>猛男年曆募資企劃 · i-GYM</title>
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="merch.css?v=20261221-price199">
+  <style>
+    .campaign-purchase > .cta { margin-top: 26px; }
+    @media (max-width: 700px) {
+      .campaign-copy { display: contents; }
+      .campaign-introduction { grid-row: 1; min-width: 0; }
+      .campaign-photo { grid-row: 2; }
+      .campaign-purchase { grid-row: 3; min-width: 0; }
+      .campaign-purchase > .campaign-offer { margin-top: 0; padding-top: 0; border-top: 0; }
+    }
+  </style>
   <script type="module" src="merch.mjs?v=20261221-price199"></script>
 </head>
 <body>
@@ -27,15 +37,19 @@
         <div class="photo-mat"><div class="photo-label"><span>i-GYM / THE CALENDAR</span><span>01—12</span></div><img src="assets/calendar-preview.jpg" alt="三位跑者在戶外開心地拿著完賽獎牌" data-i18n-alt="merchPhotoAlt" width="1108" height="1477" fetchpriority="high" decoding="async"></div>
       </figure>
       <div class="campaign-copy">
-        <p class="campaign-status"><span aria-hidden="true"></span><span data-i18n="merchStatus">募資・預購洽詢開放中</span></p>
-        <p class="eyebrow" data-i18n="merchEyebrow">i-GYM 猛男年曆</p>
-        <h1 id="campaign-title" data-i18n="merchHeadline">要猛，一整年。</h1>
-        <p class="campaign-lead" data-i18n="merchLead">這張先暖身，其他月份還會更性感。</p>
-        <p class="campaign-intro" data-i18n="merchIntro">我們正在製作一份有點不一樣的年曆。12 個月份，12 張照片，把運動的熱血翻進每一天。</p>
-        <div class="campaign-offer" aria-label="預購優惠" data-i18n-aria="merchOffer"><div><p class="regular-price"><span data-i18n="merchRegularPrice">定價</span> <s>NT$299</s></p><p class="offer-price"><span data-i18n="merchPreorderPrice">預購價</span><strong>NT$199</strong></p></div></div>
-        <a class="cta" data-email-link href="mailto:tim0922319290@gmail.com?subject=i-GYM%20%E7%8C%9B%E7%94%B7%E5%B9%B4%E6%9B%86%EF%BD%9C%E9%A0%90%E8%B3%BC%E8%88%87%E5%8B%9F%E8%B3%87%E6%B4%BD%E8%A9%A2" data-i18n="merchPreorder">我要預購・支持企劃</a>
-        <p class="email-hint"><span data-i18n="merchEmailHint">透過 Email 洽詢預購與募資。</span><a href="mailto:tim0922319290@gmail.com">tim0922319290@gmail.com</a></p>
-        <p id="preview-note" class="campaign-preview-note" data-i18n="merchCaption">12 個月份中的一張，搶先看。</p>
+        <div class="campaign-introduction">
+          <p class="campaign-status"><span aria-hidden="true"></span><span data-i18n="merchStatus">募資・預購洽詢開放中</span></p>
+          <p class="eyebrow" data-i18n="merchEyebrow">i-GYM 猛男年曆</p>
+          <h1 id="campaign-title" data-i18n="merchHeadline">要猛，一整年。</h1>
+          <p class="campaign-lead" data-i18n="merchLead">這張先暖身，其他月份還會更性感。</p>
+          <p class="campaign-intro" data-i18n="merchIntro">我們正在製作一份有點不一樣的年曆。12 個月份，12 張照片，把運動的熱血翻進每一天。</p>
+        </div>
+        <div class="campaign-purchase">
+          <div class="campaign-offer" aria-label="預購優惠" data-i18n-aria="merchOffer"><div><p class="regular-price"><span data-i18n="merchRegularPrice">定價</span> <s>NT$299</s></p><p class="offer-price"><span data-i18n="merchPreorderPrice">預購價</span><strong>NT$199</strong></p></div></div>
+          <a class="cta" data-email-link href="mailto:tim0922319290@gmail.com?subject=i-GYM%20%E7%8C%9B%E7%94%B7%E5%B9%B4%E6%9B%86%EF%BD%9C%E9%A0%90%E8%B3%BC%E8%88%87%E5%8B%9F%E8%B3%87%E6%B4%BD%E8%A9%A2" data-i18n="merchPreorder">我要預購・支持企劃</a>
+          <p class="email-hint"><span data-i18n="merchEmailHint">透過 Email 洽詢預購與募資。</span><a href="mailto:tim0922319290@gmail.com">tim0922319290@gmail.com</a></p>
+          <p id="preview-note" class="campaign-preview-note" data-i18n="merchCaption">12 個月份中的一張，搶先看。</p>
+        </div>
       </div>
     </section>
 
