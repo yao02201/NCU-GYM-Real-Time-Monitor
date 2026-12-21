@@ -25,19 +25,17 @@
   <style id="igym-winter-snow">
     /* Snow belongs to the page backdrop, beneath the existing UI. */
     body{isolation:isolate}
-    /* Warm edge lighting sits behind the independent, animated weather layers. */
+    /* Lavender leads; peach adds a soft warm accent in the lower right. */
     .igym-warm-aura{
       position:fixed;inset:0;z-index:-2;pointer-events:none;
       background:
-        radial-gradient(ellipse 39% 35% at 0% 12%,#ff584b42 0%,#ff6a5230 32%,#ff74581b 54%,#ff745800 100%),
-        radial-gradient(ellipse 43% 49% at 100% 62%,#ff8e3d4f 0%,#ffa3472d 35%,#ffb25112 65%,#ffb25100 100%),
-        radial-gradient(ellipse 37% 31% at 0% 103%,#ef526f2c 0%,#f96f7016 55%,#f96f7000 100%);
+        radial-gradient(ellipse 54% 49% at 1% 9%,#B8A4F268 0%,#B8A4F23b 35%,#B8A4F215 64%,#B8A4F200 100%),
+        radial-gradient(ellipse 35% 34% at 99% 92%,#FFC4A358 0%,#FFC4A326 43%,#FFC4A300 100%);
     }
     @media(max-width:760px){
       .igym-warm-aura{background:
-        radial-gradient(ellipse 72% 29% at -14% 9%,#ff584b3c 0%,#ff785425 42%,#ff785400 100%),
-        radial-gradient(ellipse 74% 38% at 113% 59%,#ff973d46 0%,#ffa75522 47%,#ffa75500 100%),
-        radial-gradient(ellipse 66% 27% at -10% 100%,#ef526f23 0%,#f96f7000 100%)}
+        radial-gradient(ellipse 96% 40% at -10% 8%,#B8A4F25c 0%,#B8A4F22b 46%,#B8A4F200 100%),
+        radial-gradient(ellipse 74% 28% at 108% 94%,#FFC4A342 0%,#FFC4A31c 46%,#FFC4A300 100%)}
     }
     @media(forced-colors:active){.igym-warm-aura{display:none}}
     .igym-snow--page{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
