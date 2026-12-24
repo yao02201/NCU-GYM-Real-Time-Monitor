@@ -66,9 +66,127 @@
     @media(prefers-reduced-motion:no-preference){body[data-rainy-forecast] .igym-rain--page{display:block}}
     @media(max-width:760px){.igym-rain--page i:nth-child(n+31){display:none}}
   </style>
+  <style id="igym-night-sky">
+    /* Only the page backdrop changes; the existing light cards remain legible. */
+    .igym-night-sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
+    body[data-gym-night]{background:#17142a}
+    body[data-gym-night] .igym-warm-aura{background:radial-gradient(ellipse 85% 55% at 6% 0%,#513b7880,transparent 77%),radial-gradient(ellipse 65% 45% at 96% 95%,#51406754,transparent 80%)}
+    body[data-gym-night] .igym-night-sky{display:block}
+    body[data-gym-night] :is(.igym-snow--page,.igym-rain--page){display:none}
+    .igym-night-sky i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:var(--tint);opacity:var(--dim);box-shadow:0 0 6px var(--tint)}
+    .igym-night-sky b{position:absolute;left:var(--x);top:var(--y);width:90px;height:1.5px;border-radius:100%;background:linear-gradient(90deg,transparent,#c9bcff66,#fff 100%);box-shadow:12px 0 8px #bba2ff50;opacity:0;transform:rotate(29deg)}
+    .igym-night-sky b:after{content:"";position:absolute;right:0;top:-1px;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 7px #d6caff}
+    @media(prefers-reduced-motion:no-preference){
+      .igym-night-sky i{animation:igym-twinkle var(--d) ease-in-out var(--delay) infinite}
+      .igym-night-sky b{animation:igym-meteor var(--d) linear var(--delay) infinite}
+    }
+    @keyframes igym-twinkle{0%,100%{opacity:var(--dim);scale:1}45%{opacity:.95;scale:1.35}}
+    @keyframes igym-meteor{0%{opacity:0;transform:translate3d(0,0,0) rotate(29deg)}.6%{opacity:1}3.2%{opacity:.85}4%{opacity:0;transform:translate3d(55vw,30vw,0) rotate(29deg)}100%{opacity:0;transform:translate3d(55vw,30vw,0) rotate(29deg)}}
+    @media(max-width:760px){.igym-night-sky i:nth-of-type(n+46){display:none}}
+    @media(forced-colors:active){body[data-gym-night]{background:Canvas}body[data-gym-night] .igym-night-sky{display:none}}
+    @media(forced-colors:none){
+      body[data-gym-night] :is(.topbar,.explore,footer){border-color:#d2bdfa38}
+      body[data-gym-night] :is(.topbar .brand,.hero-copy>h1,#hero-tagline,.explore .summary strong,footer .footer-brand){color:#f1ebff}
+      body[data-gym-night] :is(.topbar .brand-subtitle,.topbar nav>a,.hero>.intro,.explore .summary span,.explore .notice,.explore .advanced-filters summary,.merch-teaser,footer,.archive-span){color:#d4c9e8}
+      body[data-gym-night] :is(.explore .section-heading h2,.merch-teaser .section-heading h2,.explore .text-button,footer a,.merch-teaser-link){color:#ceb7ff}
+      body[data-gym-night] :is(.explore .filters label,.explore fieldset legend,.explore .quality-options label){color:#e2d8f4}
+      body[data-gym-night] :is(.explore input,.explore select,.explore .presets button){color:#302638}
+      body[data-gym-night] .explore .presets button.active{color:#fff}
+    }
+  </style>
+  <script type="module">
+    import {openingNow} from './live.mjs?v=20261211-stable-live';
+    const taipeiDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'});
+    // NCU PE Office's fall-term closure notice: Dec 25–26, 2026.
+    const announcedClosures=new Set(['2026-12-25','2026-12-26']);
+    function syncNightSky(){
+      const now=Date.now();
+      document.body.toggleAttribute('data-gym-night',!openingNow(now)||announcedClosures.has(taipeiDate.format(new Date(now))));
+    }
+    syncNightSky();
+    setInterval(syncNightSky,30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNightSky();});
+  </script>
 </head>
 <body>
   <div class="igym-warm-aura" aria-hidden="true"></div>
+  <div class="igym-night-sky" aria-hidden="true">
+    <i style="--x:0.11%;--y:2.07%;--s:1.9px;--tint:#f7f2ff;--dim:0.44;--d:8.45s;--delay:-11.97s"></i>
+    <i style="--x:44.51%;--y:0.45%;--s:0.9px;--tint:#cabcff;--dim:0.17;--d:6.20s;--delay:-1.92s"></i>
+    <i style="--x:84.23%;--y:73.64%;--s:1.5px;--tint:#f9e4d4;--dim:0.35;--d:8.24s;--delay:-0.66s"></i>
+    <i style="--x:52.79%;--y:15.74%;--s:1.2px;--tint:#d8e4ff;--dim:0.18;--d:6.95s;--delay:-5.64s"></i>
+    <i style="--x:92.49%;--y:18.92%;--s:2.1px;--tint:#f7f2ff;--dim:0.36;--d:8.46s;--delay:-0.76s"></i>
+    <i style="--x:71.40%;--y:42.11%;--s:2.9px;--tint:#cabcff;--dim:0.33;--d:7.72s;--delay:-11.62s"></i>
+    <i style="--x:67.15%;--y:62.82%;--s:2.5px;--tint:#f9e4d4;--dim:0.17;--d:7.72s;--delay:-7.31s"></i>
+    <i style="--x:0.45%;--y:20.97%;--s:1.4px;--tint:#d8e4ff;--dim:0.49;--d:6.17s;--delay:-2.46s"></i>
+    <i style="--x:36.13%;--y:78.84%;--s:0.8px;--tint:#f7f2ff;--dim:0.31;--d:6.38s;--delay:-7.95s"></i>
+    <i style="--x:21.93%;--y:81.15%;--s:2.2px;--tint:#cabcff;--dim:0.49;--d:6.31s;--delay:-3.57s"></i>
+    <i style="--x:93.75%;--y:11.96%;--s:2.4px;--tint:#f9e4d4;--dim:0.40;--d:4.35s;--delay:-8.10s"></i>
+    <i style="--x:46.18%;--y:43.04%;--s:2.7px;--tint:#d8e4ff;--dim:0.19;--d:6.48s;--delay:-7.53s"></i>
+    <i style="--x:96.02%;--y:19.30%;--s:2.1px;--tint:#f7f2ff;--dim:0.37;--d:8.07s;--delay:-10.34s"></i>
+    <i style="--x:32.75%;--y:51.80%;--s:1.7px;--tint:#cabcff;--dim:0.21;--d:4.37s;--delay:-3.82s"></i>
+    <i style="--x:94.99%;--y:24.74%;--s:2.7px;--tint:#f9e4d4;--dim:0.28;--d:8.13s;--delay:-8.81s"></i>
+    <i style="--x:94.77%;--y:96.61%;--s:1.0px;--tint:#d8e4ff;--dim:0.26;--d:8.41s;--delay:-10.79s"></i>
+    <i style="--x:45.51%;--y:28.70%;--s:2.8px;--tint:#f7f2ff;--dim:0.47;--d:6.55s;--delay:-1.26s"></i>
+    <i style="--x:34.81%;--y:43.09%;--s:0.9px;--tint:#cabcff;--dim:0.26;--d:8.15s;--delay:-6.34s"></i>
+    <i style="--x:21.96%;--y:29.18%;--s:2.7px;--tint:#f9e4d4;--dim:0.33;--d:8.39s;--delay:-0.37s"></i>
+    <i style="--x:60.44%;--y:35.94%;--s:2.8px;--tint:#d8e4ff;--dim:0.20;--d:8.08s;--delay:-10.42s"></i>
+    <i style="--x:46.57%;--y:61.86%;--s:1.7px;--tint:#f7f2ff;--dim:0.42;--d:6.91s;--delay:-2.94s"></i>
+    <i style="--x:49.19%;--y:86.78%;--s:2.5px;--tint:#cabcff;--dim:0.33;--d:6.09s;--delay:-3.98s"></i>
+    <i style="--x:59.59%;--y:34.44%;--s:2.7px;--tint:#f9e4d4;--dim:0.19;--d:5.82s;--delay:-2.54s"></i>
+    <i style="--x:44.46%;--y:84.39%;--s:2.7px;--tint:#d8e4ff;--dim:0.46;--d:4.46s;--delay:-3.56s"></i>
+    <i style="--x:71.28%;--y:0.10%;--s:1.7px;--tint:#f7f2ff;--dim:0.29;--d:6.21s;--delay:-11.12s"></i>
+    <i style="--x:57.22%;--y:67.00%;--s:1.4px;--tint:#cabcff;--dim:0.28;--d:7.19s;--delay:-2.52s"></i>
+    <i style="--x:35.96%;--y:22.18%;--s:1.2px;--tint:#f9e4d4;--dim:0.16;--d:8.27s;--delay:-3.25s"></i>
+    <i style="--x:33.60%;--y:84.53%;--s:2.8px;--tint:#d8e4ff;--dim:0.34;--d:5.65s;--delay:-5.48s"></i>
+    <i style="--x:80.57%;--y:21.29%;--s:2.9px;--tint:#f7f2ff;--dim:0.27;--d:6.64s;--delay:-2.65s"></i>
+    <i style="--x:73.57%;--y:5.14%;--s:2.3px;--tint:#cabcff;--dim:0.33;--d:4.96s;--delay:-4.53s"></i>
+    <i style="--x:88.48%;--y:96.51%;--s:2.6px;--tint:#f9e4d4;--dim:0.37;--d:4.88s;--delay:-5.87s"></i>
+    <i style="--x:10.42%;--y:52.23%;--s:1.4px;--tint:#d8e4ff;--dim:0.48;--d:6.31s;--delay:-3.79s"></i>
+    <i style="--x:25.39%;--y:0.59%;--s:2.0px;--tint:#f7f2ff;--dim:0.26;--d:5.19s;--delay:-8.22s"></i>
+    <i style="--x:18.83%;--y:98.35%;--s:1.7px;--tint:#cabcff;--dim:0.22;--d:4.69s;--delay:-9.06s"></i>
+    <i style="--x:62.39%;--y:63.63%;--s:2.2px;--tint:#f9e4d4;--dim:0.32;--d:4.35s;--delay:-8.66s"></i>
+    <i style="--x:1.02%;--y:8.95%;--s:1.4px;--tint:#d8e4ff;--dim:0.49;--d:3.95s;--delay:-0.52s"></i>
+    <i style="--x:69.87%;--y:79.54%;--s:2.2px;--tint:#f7f2ff;--dim:0.37;--d:5.43s;--delay:-11.08s"></i>
+    <i style="--x:47.52%;--y:93.16%;--s:2.4px;--tint:#cabcff;--dim:0.49;--d:5.86s;--delay:-5.29s"></i>
+    <i style="--x:33.90%;--y:57.88%;--s:2.2px;--tint:#f9e4d4;--dim:0.48;--d:6.10s;--delay:-0.84s"></i>
+    <i style="--x:69.76%;--y:54.27%;--s:2.0px;--tint:#d8e4ff;--dim:0.19;--d:4.78s;--delay:-6.10s"></i>
+    <i style="--x:76.61%;--y:24.24%;--s:0.9px;--tint:#f7f2ff;--dim:0.33;--d:3.63s;--delay:-11.74s"></i>
+    <i style="--x:87.90%;--y:4.38%;--s:1.6px;--tint:#cabcff;--dim:0.30;--d:3.91s;--delay:-1.45s"></i>
+    <i style="--x:94.92%;--y:64.49%;--s:2.4px;--tint:#f9e4d4;--dim:0.23;--d:6.01s;--delay:-2.84s"></i>
+    <i style="--x:12.09%;--y:58.95%;--s:1.1px;--tint:#d8e4ff;--dim:0.34;--d:8.27s;--delay:-2.38s"></i>
+    <i style="--x:66.87%;--y:25.13%;--s:1.5px;--tint:#f7f2ff;--dim:0.24;--d:4.03s;--delay:-3.23s"></i>
+    <i style="--x:44.59%;--y:81.37%;--s:1.7px;--tint:#cabcff;--dim:0.46;--d:7.64s;--delay:-10.95s"></i>
+    <i style="--x:43.06%;--y:38.95%;--s:2.7px;--tint:#f9e4d4;--dim:0.38;--d:6.37s;--delay:-6.60s"></i>
+    <i style="--x:27.99%;--y:70.33%;--s:1.8px;--tint:#d8e4ff;--dim:0.26;--d:6.97s;--delay:-6.55s"></i>
+    <i style="--x:33.84%;--y:23.26%;--s:1.9px;--tint:#f7f2ff;--dim:0.36;--d:5.24s;--delay:-2.79s"></i>
+    <i style="--x:0.31%;--y:92.43%;--s:0.9px;--tint:#cabcff;--dim:0.48;--d:5.27s;--delay:-10.60s"></i>
+    <i style="--x:38.53%;--y:15.28%;--s:2.4px;--tint:#f9e4d4;--dim:0.42;--d:7.16s;--delay:-11.47s"></i>
+    <i style="--x:10.01%;--y:67.26%;--s:2.7px;--tint:#d8e4ff;--dim:0.18;--d:5.86s;--delay:-0.95s"></i>
+    <i style="--x:88.59%;--y:55.45%;--s:1.2px;--tint:#f7f2ff;--dim:0.26;--d:6.49s;--delay:-1.81s"></i>
+    <i style="--x:48.95%;--y:85.09%;--s:1.7px;--tint:#cabcff;--dim:0.25;--d:4.71s;--delay:-3.52s"></i>
+    <i style="--x:54.05%;--y:41.11%;--s:2.1px;--tint:#f9e4d4;--dim:0.35;--d:8.39s;--delay:-0.31s"></i>
+    <i style="--x:46.15%;--y:72.10%;--s:2.7px;--tint:#d8e4ff;--dim:0.23;--d:4.49s;--delay:-1.59s"></i>
+    <i style="--x:26.31%;--y:72.21%;--s:2.2px;--tint:#f7f2ff;--dim:0.43;--d:3.67s;--delay:-7.73s"></i>
+    <i style="--x:40.93%;--y:81.93%;--s:2.4px;--tint:#cabcff;--dim:0.30;--d:4.08s;--delay:-9.63s"></i>
+    <i style="--x:5.37%;--y:7.95%;--s:2.7px;--tint:#f9e4d4;--dim:0.36;--d:3.76s;--delay:-11.67s"></i>
+    <i style="--x:15.09%;--y:60.40%;--s:2.6px;--tint:#d8e4ff;--dim:0.19;--d:4.57s;--delay:-7.50s"></i>
+    <i style="--x:60.57%;--y:4.82%;--s:2.0px;--tint:#f7f2ff;--dim:0.18;--d:7.60s;--delay:-8.94s"></i>
+    <i style="--x:52.60%;--y:90.19%;--s:2.6px;--tint:#cabcff;--dim:0.37;--d:3.91s;--delay:-5.26s"></i>
+    <i style="--x:94.29%;--y:2.55%;--s:0.8px;--tint:#f9e4d4;--dim:0.45;--d:8.36s;--delay:-9.83s"></i>
+    <i style="--x:79.17%;--y:98.43%;--s:2.6px;--tint:#d8e4ff;--dim:0.26;--d:4.97s;--delay:-3.35s"></i>
+    <i style="--x:45.15%;--y:58.28%;--s:2.8px;--tint:#f7f2ff;--dim:0.48;--d:5.21s;--delay:-9.03s"></i>
+    <i style="--x:26.99%;--y:29.50%;--s:2.5px;--tint:#cabcff;--dim:0.45;--d:4.08s;--delay:-0.38s"></i>
+    <i style="--x:15.84%;--y:53.11%;--s:1.7px;--tint:#f9e4d4;--dim:0.35;--d:7.75s;--delay:-10.56s"></i>
+    <i style="--x:29.03%;--y:17.68%;--s:2.6px;--tint:#d8e4ff;--dim:0.29;--d:7.41s;--delay:-11.42s"></i>
+    <i style="--x:99.59%;--y:49.31%;--s:1.4px;--tint:#f7f2ff;--dim:0.23;--d:5.36s;--delay:-3.55s"></i>
+    <i style="--x:23.39%;--y:57.32%;--s:2.3px;--tint:#cabcff;--dim:0.49;--d:4.28s;--delay:-8.30s"></i>
+    <i style="--x:93.26%;--y:45.92%;--s:2.2px;--tint:#f9e4d4;--dim:0.23;--d:4.35s;--delay:-7.11s"></i>
+    <i style="--x:17.41%;--y:21.45%;--s:1.5px;--tint:#d8e4ff;--dim:0.20;--d:5.10s;--delay:-4.45s"></i>
+    <b style="--x:4%;--y:13%;--d:41s;--delay:-3s"></b>
+    <b style="--x:42%;--y:5%;--d:53s;--delay:-19s"></b>
+    <b style="--x:13%;--y:53%;--d:67s;--delay:-41s"></b>
+  </div>
   <div class="igym-rain--page" aria-hidden="true">
     <i style="--x:2.0%;--width:2px;--length:15px;--duration:0.74s;--delay:-0.00s;--alpha:0.35;--rain-tint:#6e94b8"></i>
     <i style="--x:45.7%;--width:1px;--length:32px;--duration:0.93s;--delay:-0.37s;--alpha:0.46;--rain-tint:#8295bc"></i>
