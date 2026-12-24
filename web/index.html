@@ -69,10 +69,10 @@
   <style id="igym-night-sky">
     /* Only the page backdrop changes; the existing light cards remain legible. */
     .igym-night-sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;display:none}
-    body[data-gym-night]{background:#17142a}
-    body[data-gym-night] .igym-warm-aura{background:radial-gradient(ellipse 85% 55% at 6% 0%,#513b7880,transparent 77%),radial-gradient(ellipse 65% 45% at 96% 95%,#51406754,transparent 80%)}
-    body[data-gym-night] .igym-night-sky{display:block}
-    body[data-gym-night] :is(.igym-snow--page,.igym-rain--page){display:none}
+    body[data-gym-dark]{background:#17142a}
+    body[data-gym-dark] .igym-warm-aura{background:radial-gradient(ellipse 85% 55% at 6% 0%,#513b7880,transparent 77%),radial-gradient(ellipse 65% 45% at 96% 95%,#51406754,transparent 80%)}
+    body[data-gym-dark] .igym-night-sky{display:block}
+    body[data-gym-dark] :is(.igym-snow--page,.igym-rain--page){display:none}
     .igym-night-sky i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:var(--tint);opacity:var(--dim);box-shadow:0 0 6px var(--tint)}
     .igym-night-sky b{position:absolute;left:var(--x);top:var(--y);width:90px;height:1.5px;border-radius:100%;background:linear-gradient(90deg,transparent,#c9bcff66,#fff 100%);box-shadow:12px 0 8px #bba2ff50;opacity:0;transform:rotate(29deg)}
     .igym-night-sky b:after{content:"";position:absolute;right:0;top:-1px;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 7px #d6caff}
@@ -83,24 +83,29 @@
     @keyframes igym-twinkle{0%,100%{opacity:var(--dim);scale:1}45%{opacity:.95;scale:1.35}}
     @keyframes igym-meteor{0%{opacity:0;transform:translate3d(0,0,0) rotate(29deg)}.8%{opacity:1}4.8%{opacity:.85}6%{opacity:0;transform:translate3d(55vw,30vw,0) rotate(29deg)}100%{opacity:0;transform:translate3d(55vw,30vw,0) rotate(29deg)}}
     @media(max-width:760px){.igym-night-sky i:nth-of-type(n+46){display:none}}
-    @media(forced-colors:active){body[data-gym-night]{background:Canvas}body[data-gym-night] .igym-night-sky{display:none}}
+    @media(forced-colors:active){body[data-gym-dark]{background:Canvas}body[data-gym-dark] .igym-night-sky{display:none}}
     @media(forced-colors:none){
-      body[data-gym-night] :is(.topbar,.explore,footer){border-color:#d2bdfa38}
-      body[data-gym-night] :is(.topbar .brand,.hero-copy>h1,#hero-tagline,.explore .summary strong,footer .footer-brand){color:#f1ebff}
-      body[data-gym-night] :is(.topbar .brand-subtitle,.topbar nav>a,.hero>.intro,.explore .summary span,.explore .notice,.explore .advanced-filters summary,.merch-teaser,footer,.archive-span){color:#d4c9e8}
-      body[data-gym-night] :is(.explore .section-heading h2,.merch-teaser .section-heading h2,.explore .text-button,footer a,.merch-teaser-link){color:#ceb7ff}
-      body[data-gym-night] :is(.explore .filters label,.explore fieldset legend,.explore .quality-options label){color:#e2d8f4}
-      body[data-gym-night] :is(.explore input,.explore select,.explore .presets button){color:#302638}
-      body[data-gym-night] .explore .presets button.active{color:#fff}
+      body[data-gym-dark] :is(.topbar,.explore,footer){border-color:#d2bdfa38}
+      body[data-gym-dark] :is(.topbar .brand,.hero-copy>h1,#hero-tagline,.explore .summary strong,footer .footer-brand){color:#f1ebff}
+      body[data-gym-dark] :is(.topbar .brand-subtitle,.topbar nav>a,.hero>.intro,.explore .summary span,.explore .notice,.explore .advanced-filters summary,.merch-teaser,footer,.archive-span){color:#d4c9e8}
+      body[data-gym-dark] :is(.explore .section-heading h2,.merch-teaser .section-heading h2,.explore .text-button,footer a,.merch-teaser-link){color:#ceb7ff}
+      body[data-gym-dark] :is(.explore .filters label,.explore fieldset legend,.explore .quality-options label){color:#e2d8f4}
+      body[data-gym-dark] :is(.explore input,.explore select,.explore .presets button){color:#302638}
+      body[data-gym-dark] .explore .presets button.active{color:#fff}
     }
   </style>
   <script type="module">
     import {openingNow} from './live.mjs?v=20261211-stable-live';
     const taipeiDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'});
+    const taipeiClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     // NCU PE Office's fall-term closure notice: Dec 25–26, 2026.
     const announcedClosures=new Set(['2026-12-25','2026-12-26']);
     function syncNightSky(){
       const now=Date.now();
+      const [hour,minute]=taipeiClock.format(new Date(now)).split(':').map(Number);
+      const minutes=hour*60+minute;
+      // The backdrop follows daylight hours; the mascot still follows gym hours.
+      document.body.toggleAttribute('data-gym-dark',minutes<7*60||minutes>=20*60+50);
       document.body.toggleAttribute('data-gym-night',!openingNow(now)||announcedClosures.has(taipeiDate.format(new Date(now))));
     }
     syncNightSky();
