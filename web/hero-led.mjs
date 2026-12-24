@@ -27,6 +27,7 @@ if (ctx) {
     [[7,23],[7,19],[7,16],[7,15],[7,16],[7,19],[7,23]],
   ];
   const pending = [];
+  let sleeping=false, sleepTimer=0;
   let introRaf = 0, introPending = true, tossedWeight = 0;
   let raf = 0, phase = 0, previousTick = 0, lastTap = -Infinity, cadence = 330, drawn = 0, selected = 0, move = 0;
   const backing = document.createElement('canvas');
@@ -111,6 +112,7 @@ if (ctx) {
   completeCtx.drawImage(backing,0,0);
   paintTitle(completeCtx);
   function draw(index=0) {
+    if(sleeping){paintSleep();return;}
     ctx.drawImage(complete,0,0);
     paintEnergy(ctx);
     if(starlit)paintStar(ctx,101,4);
@@ -141,7 +143,7 @@ if (ctx) {
     for(const key of marks)px(g,key%W,Math.floor(key/W),C.weight);
   }
   function playIntro() {
-    if(!introPending||reduced.matches||document.hidden)return;
+    if(sleeping||!introPending||reduced.matches||document.hidden)return;
     introPending=false;
     const pixels=collectCharacterPixels();
     const walkTime=1380, windupTime=150, flightTime=510, shapeTime=180;
@@ -227,7 +229,7 @@ if (ctx) {
   function setEnergy(value) {
     energy=value;
     meter.setAttribute('aria-valuenow',String(value));
-    for(const choice of choices)choice.disabled=value===ENERGY_MAX;
+    for(const choice of choices)choice.disabled=sleeping||value===ENERGY_MAX;
   }
   const energyColors=[
     [0,[208,165,244]], [5,[233,164,217]], [15,[245,171,147]],
@@ -508,6 +510,76 @@ if (ctx) {
     raf = pending.length ? requestAnimationFrame(tick) : 0;
     if(!raf&&energy===ENERGY_MAX)playReward();
   }
+  // Night mode uses the page's opening-hours state. All pixels remain in the LED grid.
+  const sleepSanta=[
+    '....rrr...........',
+    '...rrrrrw.........',
+    '..wwwwwww.........',
+    '..hhhhehh.........',
+    '..hhhhhhdrrrrrr...',
+    '.pphhhhwwrrrrrrr..',
+    'ppppppprrrrrrrrrr.',
+    'ppppppprrrrrrrrdd.',
+    '...pp..ddddddddd..',
+  ];
+  const sleepDeer=[
+    '.........a..a....',
+    '.......a.a.a.....',
+    '........aaa......',
+    '.........abb.....',
+    '.......bbbeeb....',
+    '...bbbbbbbbby....',
+    '..bbbbbbbbbb.....',
+    '.bbbbbbbbbbb.....',
+    '.bbbbbbbbddd.....',
+    '..dddddddddd.....',
+  ];
+  const sleepColors={r:C.hatLight,w:C.trim,h:C.skin,e:C.bg,d:C.teeDark,p:'#b7a0ce',a:'#b78773',b:'#d7a27e',y:'#efc578'};
+  const zGlyph=['111','001','010','100','111'];
+  function sleepSprite(bitmap,x,y){
+    bitmap.forEach((row,dy)=>[...row].forEach((cell,dx)=>{
+      if(cell!=='.'&&x+dx<W&&y+dy<H)px(ctx,x+dx,y+dy,sleepColors[cell]);
+    }));
+  }
+  function paintSleep(now=performance.now()){
+    ctx.drawImage(complete,0,0);
+    paintEnergy(ctx);
+    // A pillow, Santa's red cap and blanket; the reindeer's antlers and closed eyes.
+    sleepSprite(sleepSanta,67,22);
+    sleepSprite(sleepDeer,88,21);
+    const breathe=reduced.matches?0:Math.round(Math.sin(now/1000)*.5+.5);
+    block(ctx,77,25-breathe,6,1,C.hatLight);
+    // Dim idle glitter, with two staggered rising Zs.
+    const age=reduced.matches?.40:(now%4200)/4200;
+    for(let i=0;i<2;i++){
+      const u=(age+i*.50)%1;
+      const x=72+i*21+Math.round(u*4), y=17-Math.round(u*9);
+      ctx.globalAlpha=reduced.matches?.75:Math.sin(Math.PI*u)*.85;
+      zGlyph.forEach((row,dy)=>[...row].forEach((cell,dx)=>{if(cell==='1')px(ctx,x+dx,y+dy,C.title);}));
+    }
+    ctx.globalAlpha=1;
+  }
+  function stopSleep(){clearInterval(sleepTimer);sleepTimer=0;}
+  function startSleep(){
+    stopSleep();paintSleep();
+    if(!document.hidden&&!reduced.matches)sleepTimer=setInterval(()=>paintSleep(),170);
+  }
+  function syncSleep(){
+    const next=document.body.hasAttribute('data-gym-night');
+    if(next===sleeping)return;
+    sleeping=next;
+    if(sleeping){
+      cancelAnimationFrame(raf);raf=0;pending.length=0;phase=0;drawn=0;
+      cancelAnimationFrame(introRaf);introRaf=0;introPending=false;
+      if(rewarding||energy===ENERGY_MAX){cancelAnimationFrame(rewardRaf);clearTimeout(rewardTimer);rewarding=false;rewardRaf=rewardTimer=0;setEnergy(0);}
+      button.disabled=true;for(const choice of choices)choice.disabled=true;
+      startSleep();
+    }else{
+      stopSleep();button.disabled=false;setEnergy(energy);
+      move=selected;drawn=0;draw(0);
+    }
+    updateLabel();
+  }
   function updateLabel() {
     const zh=document.documentElement.lang.startsWith('zh');
     meter.setAttribute('aria-label',zh?'累積能量':'Energy');
@@ -518,14 +590,14 @@ if (ctx) {
       choice.firstElementChild.textContent=names[idx];
       choice.setAttribute('aria-pressed',String(idx===selected));
     }
-    button.setAttribute('aria-label',zh?`做一次${names[selected]}`:`Do one rep: ${names[selected]}`);
+    button.setAttribute('aria-label',sleeping?(zh?'聖誕小人與馴鹿正在休息':'Santa and the reindeer are sleeping'):(zh?`做一次${names[selected]}`:`Do one rep: ${names[selected]}`));
   }
   for(const choice of choices) choice.addEventListener('click',()=>{
     selected=Number(choice.dataset.ledExercise);
     updateLabel();
   });
   button.addEventListener('click',()=>{
-    if(rewarding||energy>=ENERGY_MAX)return;
+    if(sleeping||rewarding||energy>=ENERGY_MAX)return;
     finishIntro();
     setEnergy(energy+1);
     if(energy===ENERGY_MAX)rewardMove=selected;
@@ -542,6 +614,7 @@ if (ctx) {
     raf=requestAnimationFrame(tick);
   });
   document.addEventListener('visibilitychange',()=>{
+    if(sleeping){if(document.hidden)stopSleep();else startSleep();return;}
     if(!document.hidden){playIntro();if(energy===ENERGY_MAX&&!raf)playReward();return;}
     if(rewarding)finishReward();
     if(introRaf)finishIntro();
@@ -552,6 +625,7 @@ if (ctx) {
   });
   new MutationObserver(updateLabel).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   reduced.addEventListener('change',event=>{
+    if(sleeping){startSleep();return;}
     if(!event.matches)return;
     finishIntro();
     if(rewarding&&rewardRaf){
@@ -561,6 +635,8 @@ if (ctx) {
     }
   });
   updateLabel(); draw(0); board.hidden=false; board.closest('.hero-copy').classList.add('led-ready');
+  new MutationObserver(syncSleep).observe(document.body,{attributes:true,attributeFilter:['data-gym-night']});
+  syncSleep();
   if(reduced.matches)introPending=false;
   playIntro();
 }
